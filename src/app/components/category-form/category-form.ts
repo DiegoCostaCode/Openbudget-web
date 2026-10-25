@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Categories } from '../../services/categories';
+import { Toast } from '../../services/toast';
 import { CategoryDTO } from '../../models/categories';
 import { ObPanel } from '../../ui/components/ob-panel/ob-panel';
 import { ObPanelBar } from '../../ui/components/ob-panel-bar/ob-panel-bar';
@@ -16,6 +17,7 @@ import { ObButton } from '../../ui/primitives/ob-button/ob-button';
 export class CategoryForm {
   private fb = inject(FormBuilder);
   private categoriesService = inject(Categories);
+  private toast = inject(Toast);
 
   saved = output<CategoryDTO>();
   cancelled = output<void>();
@@ -45,15 +47,17 @@ export class CategoryForm {
     this.categoriesService.create(rawName).subscribe({
       next: (created) => {
         this.isLoading.set(false);
+        this.toast.success(`Categoria '${created.name}' criada com sucesso.`, 'SUCESSO // POST /CATEGORY/');
         this.saved.emit(created);
       },
       error: (err) => {
         this.isLoading.set(false);
-        this.errorMessage.set(
+        const msg =
           err?.status === 409
             ? 'ERRO // CATEGORIA JÁ EXISTE'
-            : 'FALHA AO SALVAR CATEGORIA'
-        );
+            : 'FALHA AO SALVAR CATEGORIA';
+        this.errorMessage.set(msg);
+        this.toast.error(msg, 'FALHA // POST /CATEGORY/');
       },
     });
   }

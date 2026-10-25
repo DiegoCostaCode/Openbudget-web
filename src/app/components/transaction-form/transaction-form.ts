@@ -12,6 +12,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Transactions } from '../../services/transactions';
 import { Recurrences } from '../../services/recurrences';
 import { Categories } from '../../services/categories';
+import { Toast } from '../../services/toast';
 import { CategoryDTO } from '../../models/categories';
 import { TransactionDTO } from '../../models/transactions';
 import { TransactionFrequency } from '../../models/recurrences';
@@ -43,6 +44,7 @@ export class TransactionForm implements OnInit {
   private transactionsService = inject(Transactions);
   private recurrencesService = inject(Recurrences);
   private categoriesService = inject(Categories);
+  private toast = inject(Toast);
 
   initialDate = input<string | null>(null);
   initialType = input<'INCOME' | 'EXPENSE'>('EXPENSE');
@@ -136,12 +138,14 @@ export class TransactionForm implements OnInit {
     this.transactionsService.deleteTransaction(tx.id).subscribe({
       next: () => {
         this.isSubmitting.set(false);
+        this.toast.info(`Transação '${tx.description}' excluída.`, 'INFO // DELETE /TRANSACTION/');
         this.deleted.emit();
       },
       error: (err) => {
         this.isSubmitting.set(false);
         this.confirmingDelete.set(false);
         this.errorMessage.set('FALHA AO EXCLUIR TRANSAÇÃO');
+        this.toast.error('Não foi possível excluir a transação.', 'FALHA // DELETE /TRANSACTION/');
         console.error(err);
       },
     });
@@ -172,11 +176,16 @@ export class TransactionForm implements OnInit {
         .subscribe({
           next: () => {
             this.isSubmitting.set(false);
+            this.toast.success(
+              `Transação '${val.description.trim()}' atualizada com sucesso.`,
+              'SUCESSO // PUT /TRANSACTION/'
+            );
             this.saved.emit();
           },
           error: (err) => {
             this.isSubmitting.set(false);
             this.errorMessage.set('FALHA AO ATUALIZAR TRANSAÇÃO');
+            this.toast.error('Não foi possível atualizar a transação.', 'FALHA // PUT /TRANSACTION/');
             console.error(err);
           },
         });
@@ -201,11 +210,16 @@ export class TransactionForm implements OnInit {
         .subscribe({
           next: () => {
             this.isSubmitting.set(false);
+            this.toast.success(
+              `Recorrência '${val.description.trim()}' registrada com sucesso.`,
+              'SUCESSO // POST /RECURRENCE/'
+            );
             this.saved.emit();
           },
           error: (err) => {
             this.isSubmitting.set(false);
             this.errorMessage.set('FALHA AO SALVAR RECORRÊNCIA');
+            this.toast.error('Não foi possível registrar a recorrência.', 'FALHA // POST /RECURRENCE/');
             console.error(err);
           },
         });
@@ -223,11 +237,16 @@ export class TransactionForm implements OnInit {
       .subscribe({
         next: () => {
           this.isSubmitting.set(false);
+          this.toast.success(
+            `Transação '${val.description.trim()}' registrada com sucesso.`,
+            'SUCESSO // POST /TRANSACTION/'
+          );
           this.saved.emit();
         },
         error: (err) => {
           this.isSubmitting.set(false);
           this.errorMessage.set('FALHA AO SALVAR TRANSAÇÃO');
+          this.toast.error('Não foi possível registrar a transação.', 'FALHA // POST /TRANSACTION/');
           console.error(err);
         },
       });

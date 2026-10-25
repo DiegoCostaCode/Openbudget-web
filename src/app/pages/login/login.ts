@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
 import { Auth } from '../../services/auth';
+import { Toast } from '../../services/toast';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ObButton } from '../../ui/primitives/ob-button/ob-button';
@@ -18,6 +19,7 @@ export class Login {
   private fb = inject(FormBuilder);
   private auth = inject(Auth);
   private router = inject(Router);
+  private toast = inject(Toast);
 
   form: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -39,15 +41,17 @@ export class Login {
     this.auth.login(this.form.value.email, this.form.value.password).subscribe({
       next: () => {
         this.isLoading.set(false);
+        this.toast.success('Sessão autenticada com sucesso.', 'SUCESSO // AUTENTICAÇÃO');
         this.router.navigate(['/']);
       },
       error: (err) => {
         this.isLoading.set(false);
-        this.errorMessage.set(
+        const msg =
           err?.status === 401
             ? 'CREDENCIAS INVÁLIDAS // VERIFIQUE EMAIL E SENHA'
-            : 'FALHA NA CONEXÃO COM O SERVIÇO'
-        );
+            : 'FALHA NA CONEXÃO COM O SERVIÇO';
+        this.errorMessage.set(msg);
+        this.toast.error(msg, 'FALHA // AUTENTICAÇÃO');
       },
     });
   }

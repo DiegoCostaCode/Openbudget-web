@@ -1,0 +1,61 @@
+<div
+  class="fixed top-4 inset-x-4 md:top-auto md:left-auto md:bottom-6 md:right-6 z-50 flex flex-col gap-2 md:w-full md:max-w-sm pointer-events-none"
+  aria-live="polite"
+  aria-atomic="false"
+>
+  @for (toast of toasts(); track toast.id) {
+    <div
+      [class]="containerClasses(toast)"
+      [attr.role]="toast.variant === 'error' ? 'alert' : 'status'"
+    >
+      <div class="flex items-start gap-3 p-3">
+        <!-- Caixa de Ícone 28x28px (size-7) -->
+        <div [class]="iconBoxClasses(toast)">
+          @if (toast.variant === 'success') {
+            <lucide-icon name="check" class="size-3.5 text-on-accent" [strokeWidth]="2.5" />
+          } @else if (toast.variant === 'error') {
+            <lucide-icon name="x" class="size-3.5 text-on-accent" [strokeWidth]="2.5" />
+          } @else {
+            <span class="inline-block size-2 bg-on-accent"></span>
+          }
+        </div>
+
+        <!-- Conteúdo textual -->
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span [class]="titleClasses(toast)">
+              {{ toast.title }}
+            </span>
+
+            <button
+              type="button"
+              [attr.data-interactive]="true"
+              (click)="dismiss(toast.id)"
+              class="shrink-0 text-label uppercase text-fg-muted hover:text-fg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+              aria-label="Fechar notificação"
+            >
+              [ × ]
+            </button>
+          </div>
+
+          <p class="mt-1 text-xs text-fg-secondary tabular-nums leading-snug break-words">
+            {{ toast.message }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Barra linear de tempo de 2px (pausa no hover do toast e dispara dismiss ao terminar, ou fixa quando durationMs <= 0) -->
+      <div class="w-full bg-surface-sunken">
+        @if (toast.durationMs > 0) {
+          <div
+            [class]="progressClasses(toast)"
+            [style.animation-duration.ms]="toast.durationMs"
+            (animationend)="dismiss(toast.id)"
+          ></div>
+        } @else {
+          <div [class]="staticProgressClasses(toast)"></div>
+        }
+      </div>
+    </div>
+  }
+</div>

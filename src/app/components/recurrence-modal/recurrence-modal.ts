@@ -9,6 +9,7 @@ import {
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Recurrences } from '../../services/recurrences';
 import { Categories } from '../../services/categories';
+import { Toast } from '../../services/toast';
 import { RecurrenceDTO, TransactionFrequency } from '../../models/recurrences';
 import { CategoryDTO } from '../../models/categories';
 import { ObPanel } from '../../ui/components/ob-panel/ob-panel';
@@ -50,6 +51,7 @@ export class RecurrenceModal implements OnInit {
   private fb = inject(FormBuilder);
   private recurrencesService = inject(Recurrences);
   private categoriesService = inject(Categories);
+  private toast = inject(Toast);
 
   closed = output<void>();
   createNewRecurrence = output<void>();
@@ -248,6 +250,7 @@ export class RecurrenceModal implements OnInit {
     this.recurrencesService.delete(rec.id).subscribe({
       next: () => {
         this.isSubmitting.set(false);
+        this.toast.info(`Recorrência '${rec.description}' excluída.`, 'INFO // DELETE /RECURRENCE/');
         this.changed.emit();
         this.loadRecurrences();
         this.backToList();
@@ -256,6 +259,7 @@ export class RecurrenceModal implements OnInit {
         this.isSubmitting.set(false);
         this.confirmingDelete.set(false);
         this.errorMessage.set('FALHA AO EXCLUIR RECORRÊNCIA');
+        this.toast.error('Não foi possível excluir a recorrência.', 'FALHA // DELETE /RECURRENCE/');
         console.error(err);
       },
     });
@@ -293,6 +297,10 @@ export class RecurrenceModal implements OnInit {
       .subscribe({
         next: () => {
           this.isSubmitting.set(false);
+          this.toast.success(
+            `Recorrência '${val.description.trim()}' atualizada com sucesso.`,
+            'SUCESSO // PUT /RECURRENCE/'
+          );
           this.changed.emit();
           this.loadRecurrences();
           this.backToList();
@@ -300,6 +308,7 @@ export class RecurrenceModal implements OnInit {
         error: (err) => {
           this.isSubmitting.set(false);
           this.errorMessage.set('FALHA AO ATUALIZAR RECORRÊNCIA');
+          this.toast.error('Não foi possível atualizar a recorrência.', 'FALHA // PUT /RECURRENCE/');
           console.error(err);
         },
       });

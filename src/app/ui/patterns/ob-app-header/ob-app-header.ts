@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Auth } from '../../../services/auth';
+import { Toast } from '../../../services/toast';
 import { ObButton } from '../../primitives/ob-button/ob-button';
 import { ObMarker } from '../../primitives/ob-marker/ob-marker';
 
@@ -14,6 +15,7 @@ import { ObMarker } from '../../primitives/ob-marker/ob-marker';
 export class ObAppHeader implements OnInit {
   private auth = inject(Auth);
   private router = inject(Router);
+  private toast = inject(Toast);
 
   period = input<string>('12M');
   protected userEmail = signal<string | null>(null);
@@ -30,7 +32,7 @@ export class ObAppHeader implements OnInit {
   }
 
   logout(): void {
-    // Navigate to login
+    this.toast.info('Sessão encerrada.', 'INFO // LOGOUT');
     this.router.navigate(['/login']);
   }
 }
