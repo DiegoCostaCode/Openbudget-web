@@ -1,40 +1,133 @@
-<!-- Visão Mobile (< md): Card Hero de Saldo Total + Ações Rápidas -->
-<div class="md:hidden border border-line-strong bg-surface p-4">
-  <span class="block text-micro uppercase tracking-wider text-fg-subtle">
-    SALDO TOTAL
-  </span>
+<!-- Visão Mobile (< md): Painel de Insights Fixo e Scroll-Aware (Card Flutuante Elevado com Sombra Rígida Branca) -->
+<div class="md:hidden border border-line-heavy bg-[#0D0D13] shadow-brutal-step">
+  @if (isMobileCompact()) {
+    <!-- Estado Compacto (Rolando o extrato) -->
+    <div class="px-4 py-2.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-baseline gap-2">
+          <span class="inline-block size-1.5 shrink-0 bg-fg"></span>
+          <span class="text-micro uppercase text-fg-subtle font-mono">SALDO:</span>
+          <ob-money
+            [amount]="currentBalance()"
+            variant="balance"
+            class="text-sm font-bold"
+          />
+        </div>
 
-  <div class="mt-0.5">
-    <ob-money
-      [amount]="currentBalance()"
-      variant="balance"
-      class="text-3xl"
-    />
-  </div>
+        <!-- Badge Semântico de Status -->
+        @if (!isMinAlert()) {
+          <span class="inline-flex items-center gap-1.5 border border-emerald-500/30 bg-[#071712] px-2 py-0.5 text-micro font-mono text-[#34D399]">
+            <span class="inline-block size-1.5 bg-toast-success"></span>
+            {{ statusText() }}
+          </span>
+        } @else {
+          <span class="inline-flex items-center gap-1.5 border border-toast-error-line bg-toast-error-tint px-2 py-0.5 text-micro font-mono text-toast-error-fg">
+            <span class="inline-block size-1.5 bg-toast-error"></span>
+            {{ statusText() }}
+          </span>
+        }
+      </div>
 
-  <div class="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-3">
-    <button
-      obButton
-      variant="tint"
-      size="sm"
-      type="button"
-      (click)="createIncome.emit()"
-    >
-      <lucide-icon name="arrow-down-left" class="size-3.5" [strokeWidth]="2" />
-      ENTRADA
-    </button>
+      <div class="mt-1.5 flex items-center justify-between border-t border-line-faint pt-1.5 text-micro font-mono">
+        <div class="flex items-center gap-2">
+          <span class="text-fg-subtle">ENT:</span>
+          <ob-money [amount]="totalIncome()" variant="income" class="font-bold text-fg" />
+          <span class="text-fg-faint">·</span>
+          <span class="text-fg-subtle">SAÍ:</span>
+          <ob-money [amount]="totalExpense()" variant="expense" class="text-fg-tertiary" />
+        </div>
 
-    <button
-      obButton
-      variant="tint"
-      size="sm"
-      type="button"
-      (click)="createExpense.emit()"
-    >
-      <lucide-icon name="arrow-up-right" class="size-3.5" [strokeWidth]="2" />
-      SAÍDA
-    </button>
-  </div>
+        <button
+          type="button"
+          (click)="toggleMobileDetails()"
+          class="text-fg-subtle hover:text-fg uppercase text-micro cursor-pointer transition-colors"
+        >
+          [ + DETALHES ]
+        </button>
+      </div>
+    </div>
+  } @else {
+    <!-- Estado Expandido (No topo do scroll ou expandido sob demanda) -->
+    <div class="flex flex-col">
+      <!-- Mini-Header Técnico Superior com // STATUS e [ - RECOLHER ] -->
+      <div class="flex items-center justify-between border-b border-line-faint px-4 py-1.5 bg-[#050507]">
+        <span class="text-micro uppercase tracking-wider text-fg-subtle font-mono">
+          // STATUS
+        </span>
+        @if (isScrolled()) {
+          <button
+            type="button"
+            (click)="toggleMobileDetails()"
+            class="text-micro uppercase font-mono text-fg-muted hover:text-fg cursor-pointer transition-colors"
+          >
+            [ - RECOLHER ]
+          </button>
+        }
+      </div>
+
+      <!-- Corpo Principal: Saldo Atual e Badge Alinhado à Direita -->
+      <div class="p-4 flex flex-col gap-3">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="block text-micro uppercase tracking-wider text-fg-subtle font-mono">
+              SALDO ATUAL
+            </span>
+            <div class="mt-0.5">
+              <ob-money
+                [amount]="currentBalance()"
+                variant="balance"
+                class="text-2xl font-bold"
+              />
+            </div>
+          </div>
+
+          <!-- Badge Semântico de Status Despoluído -->
+          @if (!isMinAlert()) {
+            <span class="inline-flex items-center gap-1.5 border border-emerald-500/30 bg-[#071712] px-2 py-0.5 text-micro font-mono text-[#34D399]">
+              <span class="inline-block size-1.5 bg-toast-success"></span>
+              {{ statusText() }}
+            </span>
+          } @else {
+            <span class="inline-flex items-center gap-1.5 border border-toast-error-line bg-toast-error-tint px-2 py-0.5 text-micro font-mono text-toast-error-fg">
+              <span class="inline-block size-1.5 bg-toast-error"></span>
+              {{ statusText() }}
+            </span>
+          }
+        </div>
+
+        <!-- Grade Consolidada com Destaque Brutalista na Coluna de Entradas -->
+        <div class="grid grid-cols-2 divide-x divide-line-strong border border-line bg-surface-sunken">
+          <!-- Coluna A ENTRAR -->
+          <div class="p-2.5 border-l-2 border-l-accent bg-tint-selected">
+            <span class="block text-micro uppercase tracking-wider text-fg-subtle font-mono">
+              A ENTRAR ({{ statusText() === 'ESTÁVEL' ? '30D' : 'PERÍODO' }})
+            </span>
+            <div class="mt-0.5">
+              <ob-money
+                [amount]="totalIncome()"
+                variant="income"
+                class="text-xs font-bold text-fg"
+              />
+            </div>
+          </div>
+
+          <!-- Coluna A SAIR -->
+          <div class="p-2.5 pl-3">
+            <span class="block text-micro uppercase tracking-wider text-fg-subtle font-mono">
+              A SAIR ({{ statusText() === 'ESTÁVEL' ? '30D' : 'PERÍODO' }})
+            </span>
+            <div class="mt-0.5">
+              <ob-money
+                [amount]="totalExpense()"
+                variant="expense"
+                class="text-xs font-medium text-fg-tertiary"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
 </div>
 
 <!-- Visão Desktop (>= md): Barra de Insights Expansível -->

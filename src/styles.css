@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+@utility shadow-brutal-step {
+  box-shadow: 3px 3px 0px #FFFFFF;
+}
+
 @layer base {
   html {
     color-scheme: dark;

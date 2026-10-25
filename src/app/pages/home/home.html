@@ -14,9 +14,9 @@
       (newTransaction)="openNewTransaction('EXPENSE')"
     />
 
-    <!-- Painel de Resumo / Insights (Card Hero no Mobile, Barra Expansível no Desktop) -->
+    <!-- Painel de Resumo / Insights (Card Flutuante Sticky no Mobile, Barra Expansível no Desktop) -->
     <ob-insights-panel
-      class="shrink-0"
+      class="shrink-0 max-md:sticky max-md:top-[53px] max-md:z-30"
       [currentBalance]="currentBalance()"
       [totalIncome]="totalIncome()"
       [totalExpense]="totalExpense()"

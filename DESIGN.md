@@ -189,10 +189,20 @@ background-attachment: fixed;
 | Scrollbar | 4px, quadrado | §9.2 |
 | Cursor — repouso / hover | 18px / 30px | §9.1 |
 
+### 2.6.1 Sombras e Profundidade Brutalista
+
+O sistema rejeita categoricamente sombras difusas, desfoques gaussianos (`blur`), ambient glows e simulação de iluminação natural.
+
+| Token | Propriedade | Classe Utilitária | Uso |
+|---|---|---|---|
+| `brutal-step` | `3px 3px 0px #FFFFFF` | `shadow-brutal-step` | **Exclusivo para elementos flutuantes / suspensos** (ex.: painel de insights sticky mobile). Cria uma extrusão geométrica sólida de alto contraste em 90°. |
+| Padrão | `none` | `shadow-none` | Todos os demais cartões, tabelas e contêineres planos. |
+
 | Camada (z-index) | Valor |
 |---|---|
 | Linha de hoje (sobre divisores) | `z-10` |
 | Cabeçalho de colunas fixo | `z-20` |
+| Painel flutuante sticky mobile | `z-30` |
 | Header do app (sticky) | `z-50` |
 | Cursor | `9999` |
 
