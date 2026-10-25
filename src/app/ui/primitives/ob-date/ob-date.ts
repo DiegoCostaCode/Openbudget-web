@@ -35,6 +35,19 @@ export class ObDate {
     return weekdays[p.d.getDay()];
   });
 
+  protected dayMonth = computed(() => {
+    const p = this.parsed();
+    if (!p) return this.date();
+    const dd = String(p.day).padStart(2, '0');
+    const mm = String(p.month).padStart(2, '0');
+    return `${dd}/${mm}`;
+  });
+
+  protected year = computed(() => {
+    const p = this.parsed();
+    return p ? String(p.year) : '';
+  });
+
   protected formattedDate = computed(() => {
     const p = this.parsed();
     if (!p) return this.date();
@@ -55,11 +68,16 @@ export class ObDate {
 
   protected dateClasses = computed(() => {
     if (this.isToday()) {
-      return 'text-sm font-bold text-fg';
+      return this.format() === 'compact'
+        ? 'text-xs font-bold text-fg'
+        : 'text-xs md:text-sm font-bold text-fg';
+    }
+    if (this.format() === 'compact') {
+      return 'text-micro text-fg-subtle';
     }
     if (this.isFuture()) {
-      return 'text-fg-tertiary';
+      return 'text-micro md:text-xs text-fg-subtle md:text-fg-tertiary';
     }
-    return 'text-fg-secondary';
+    return 'text-micro md:text-xs text-fg-subtle md:text-fg-secondary';
   });
 }

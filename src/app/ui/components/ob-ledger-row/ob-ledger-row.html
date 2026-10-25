@@ -3,18 +3,9 @@
   <!-- Coluna 1: DATA (col-span-2 no desktop, compacta no mobile) -->
   <div class="md:col-span-2 text-left min-w-0">
     <ob-date
-      class="hidden md:inline-flex"
       [date]="day().date"
       [isToday]="isToday()"
       [isFuture]="isFuture()"
-    />
-    <ob-date
-      class="inline-flex md:hidden"
-      [date]="day().date"
-      [isToday]="isToday()"
-      [isFuture]="isFuture()"
-      format="compact"
-      [showWeekday]="false"
     />
   </div>
 

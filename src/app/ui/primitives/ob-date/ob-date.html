@@ -1,4 +1,8 @@
-@if (showWeekday()) {
-  <span class="text-fg-subtle uppercase">{{ weekday() }}</span>
+@if (showWeekday() && format() !== 'compact') {
+  <span class="hidden md:inline text-fg-subtle uppercase">{{ weekday() }}</span>
 }
-<span [class]="dateClasses()">{{ formattedDate() }}</span>
+@if (format() === 'full') {
+  <span [class]="dateClasses()">{{ dayMonth() }}<span class="hidden md:inline">/{{ year() }}</span></span>
+} @else {
+  <span [class]="dateClasses()">{{ formattedDate() }}</span>
+}
