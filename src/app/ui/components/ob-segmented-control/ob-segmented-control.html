@@ -3,21 +3,22 @@
   role="radiogroup"
   [attr.aria-label]="ariaLabel()"
 >
-  @for (opt of options(); track opt) {
+  @for (opt of normalizedOptions(); track opt.value) {
     <button
       type="button"
       role="radio"
-      [attr.aria-checked]="value() === opt"
-      (click)="select(opt)"
-      class="min-h-[34px] md:min-h-[28px] rounded-sm px-2.5 py-1 font-mono text-xs font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
-      [class.bg-surface-elevated]="value() === opt"
-      [class.text-fg]="value() === opt"
-      [class.bg-transparent]="value() !== opt"
-      [class.text-fg-muted]="value() !== opt"
-      [class.hover:text-fg]="value() !== opt"
-      [class.hover:bg-tint-hover]="value() !== opt"
+      [attr.aria-checked]="value() === opt.value"
+      [attr.data-horizon]="opt.value"
+      (click)="select(opt.value)"
+      class="min-h-[34px] md:min-h-[28px] rounded-sm px-2 md:px-2.5 py-1 font-mono text-[11.5px] md:text-xs font-semibold whitespace-nowrap transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+      [class.bg-surface-elevated]="value() === opt.value"
+      [class.text-fg]="value() === opt.value"
+      [class.bg-transparent]="value() !== opt.value"
+      [class.text-fg-muted]="value() !== opt.value"
+      [class.hover:text-fg]="value() !== opt.value"
+      [class.hover:bg-tint-hover]="value() !== opt.value"
     >
-      {{ opt }}
+      {{ opt.label }}
     </button>
   }
 </div>

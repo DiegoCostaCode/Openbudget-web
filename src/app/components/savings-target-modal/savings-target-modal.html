@@ -17,8 +17,13 @@
         obCurrencyInput
         placeholder="5.000,00"
         autocomplete="off"
-        class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 font-mono tabular-nums text-base text-fg placeholder:text-fg-subtle focus:border-line-heavy focus:outline-none"
+        class="h-11 w-full rounded-md border bg-surface-sunken px-3 font-mono tabular-nums text-base text-fg placeholder:text-fg-subtle focus:border-line-heavy focus:outline-none"
+        [class.border-danger]="!!errorMessage()"
+        [class.border-line-strong]="!errorMessage()"
       />
+      @if (errorMessage()) {
+        <p class="mt-1.5 text-xs text-danger">{{ errorMessage() }}</p>
+      }
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
@@ -39,13 +44,15 @@
     <!-- Prévia de impacto em tempo real -->
     <div class="rounded-md border border-line bg-surface-sunken p-3 flex items-center justify-between gap-3">
       <div class="min-w-0">
-        <span class="block text-xs text-fg-muted">Gasto seguro estimado com esta meta</span>
-        <span class="block text-micro text-fg-subtle">Reserva alvo: {{ formattedGoal() }}</span>
+        <span class="block text-xs text-fg-muted">Cota diária estimada com esta meta</span>
+        <span class="block text-micro text-fg-subtle">
+          Reserva alvo: {{ formattedGoal() }}{{ incomePctLabel() }}
+        </span>
       </div>
       <strong
         class="font-mono tabular-nums whitespace-nowrap text-base font-bold"
         [class.text-positive]="estimatedDailyAllowance() > 0"
-        [class.text-danger]="estimatedDailyAllowance() <= 0"
+        [class.text-warning]="estimatedDailyAllowance() <= 0"
       >
         {{ formattedAllowance() }}/dia
       </strong>

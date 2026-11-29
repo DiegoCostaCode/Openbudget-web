@@ -4,7 +4,7 @@
   <div
     class="mx-auto flex max-w-7xl items-center justify-between gap-3 md:gap-4 px-4 md:px-6 py-2.5 md:py-3"
   >
-    <!-- Esquerda: Marca + Seletor 30D/90D/12M -->
+    <!-- Esquerda: Marca (+ Seletor compacto 30D/90D/12M/Mês apenas no Mobile) -->
     <div class="flex w-full md:w-auto items-center justify-between md:justify-start gap-2.5 md:gap-5 min-w-0">
       <a
         href="#top"
@@ -19,14 +19,15 @@
         <span>OpenBudget</span>
       </a>
 
-      <div class="flex items-center gap-1.5">
-        <ob-segmented-control [(value)]="period" />
+      <!-- Controles Mobile (< 768px): seletor de período + sair -->
+      <div class="flex md:hidden items-center gap-1.5 shrink-0">
+        <ob-segmented-control [(value)]="period" ariaLabel="Período de análise" />
         <button
           type="button"
           obButton
           variant="subtle"
           size="icon"
-          class="md:hidden !size-9"
+          class="!size-9"
           (click)="logout()"
           aria-label="Sair da conta"
           title="Sair"
@@ -36,29 +37,10 @@
       </div>
     </div>
 
-    <!-- Direita: Ações Desktop -->
-    <div class="hidden md:flex items-center gap-2 shrink-0">
-      <button type="button" obButton variant="ghost" size="md" (click)="goToToday.emit()">
-        <lucide-icon name="calendar" class="size-4" [strokeWidth]="2" />
-        <span>Ir para hoje</span>
-      </button>
-
-      <button type="button" obButton variant="ghost" size="md" (click)="openRecurrences.emit()">
-        <lucide-icon name="repeat" class="size-4" [strokeWidth]="2" />
-        <span>
-          Recorrências@if (recurrenceCount() > 0) { · {{ recurrenceCount() }}}
-        </span>
-      </button>
-
-      <button type="button" obButton variant="primary" size="md" (click)="newTransaction.emit()">
-        <lucide-icon name="plus" class="size-4" [strokeWidth]="2.25" />
-        <span>Novo lançamento</span>
-      </button>
-
-      <span class="hidden lg:inline-block mx-1 h-5 w-px bg-line" aria-hidden="true"></span>
-
+    <!-- Direita Desktop (>= 768px): Header limpo (apenas conta e Sair) -->
+    <div class="hidden md:flex items-center gap-2.5 shrink-0">
       @if (userEmail(); as email) {
-        <span class="hidden lg:inline text-xs text-fg-muted max-w-[180px] truncate">
+        <span class="hidden lg:inline text-xs text-fg-muted max-w-[220px] truncate">
           {{ email }}
         </span>
       }

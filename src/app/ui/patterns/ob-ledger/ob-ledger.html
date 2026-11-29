@@ -1,44 +1,90 @@
 <section
-  class="rounded-lg border border-line bg-surface overflow-hidden"
+  #ledgerSection
+  class="rounded-lg border border-line bg-surface overflow-hidden transition-opacity duration-150"
+  [class.opacity-70]="isRefreshing()"
   aria-label="Extrato diário"
 >
-  <!-- Barra de controles do extrato -->
+  <!-- Nível 1: Barra principal do extrato + Ações operacionais no Desktop -->
   <div
-    class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 md:px-5 py-3.5"
+    class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-line px-4 md:px-5 py-3.5 md:py-4"
   >
     <div class="min-w-0">
       <h2 class="text-[15px] font-bold tracking-tight text-fg">Extrato diário</h2>
       <p class="text-xs text-fg-muted">Saldo acumulado com projeção em tempo real</p>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
-      <!-- Campo de busca -->
-      <div class="relative flex items-center flex-1 md:flex-initial min-w-[200px]">
-        <lucide-icon
-          name="search"
-          class="pointer-events-none absolute left-2.5 size-3.5 text-fg-muted"
-          [strokeWidth]="2"
-        />
-        <input
-          type="search"
-          [value]="searchQuery()"
-          (input)="onSearchInput($event)"
-          placeholder="Buscar descrição ou categoria"
-          aria-label="Buscar lançamentos no extrato"
-          class="h-10 md:h-8 w-full md:w-[230px] rounded-md border border-line-strong bg-surface-sunken pl-8 pr-8 text-sm md:text-[13px] text-fg placeholder:text-fg-subtle transition-colors focus:border-line-heavy focus:outline-none"
-        />
-        @if (searchQuery().trim().length > 0) {
-          <button
-            type="button"
-            (click)="clearSearch()"
-            aria-label="Limpar busca"
-            class="absolute right-1 inline-flex size-6 items-center justify-center rounded-sm text-fg-muted hover:bg-tint-strong hover:text-fg transition-colors cursor-pointer"
-          >
-            <lucide-icon name="x" class="size-3.5" [strokeWidth]="2.2" />
-          </button>
-        }
-      </div>
+    <!-- Ações operacionais próximas da tabela (Desktop >= 768px) -->
+    <div class="hidden md:flex flex-wrap items-center gap-2 shrink-0">
+      <ob-segmented-control [(value)]="period" ariaLabel="Período de análise" />
 
+      <button type="button" obButton variant="ghost" size="md" (click)="goToToday.emit()">
+        <lucide-icon name="calendar" class="size-[15px]" [strokeWidth]="2" />
+        <span>Ir para hoje</span>
+      </button>
+
+      <button type="button" obButton variant="ghost" size="md" (click)="openRecurrences.emit()">
+        <lucide-icon name="repeat" class="size-[15px]" [strokeWidth]="2" />
+        <span>
+          Recorrências@if (recurrenceCount() > 0) { · {{ recurrenceCount() }}}
+        </span>
+      </button>
+
+      <button type="button" obButton variant="primary" size="md" (click)="newTransaction.emit()">
+        <lucide-icon name="plus" class="size-[15px]" [strokeWidth]="2.25" />
+        <span>Novo lançamento</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Barra contextual de período personalizado (Desktop inline, logo abaixo de "Mês") -->
+  @if (period() === 'CUSTOM' && customPeriod(); as cp) {
+    <div class="hidden md:block">
+      <ob-custom-period-bar
+        variant="inline"
+        [period]="cp"
+        [todayIso]="todayIso()"
+        (monthSelected)="monthSelected.emit($event)"
+        (prevMonth)="prevMonth.emit()"
+        (nextMonth)="nextMonth.emit()"
+        (backToFullMonth)="backToFullMonth.emit()"
+        (customize)="customizePeriod.emit()"
+      />
+    </div>
+  }
+
+  <!-- Nível 2: Barra de busca e toggle "Só dias com movimento" -->
+  <div
+    class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 border-b border-line bg-surface px-4 md:px-5 py-3"
+  >
+    <!-- Campo de busca -->
+    <div class="relative flex items-center w-full md:w-auto">
+      <span
+        class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-fg-muted"
+        aria-hidden="true"
+      >
+        <lucide-icon name="search" class="size-3.5" [strokeWidth]="2" />
+      </span>
+      <input
+        type="search"
+        [value]="searchQuery()"
+        (input)="onSearchInput($event)"
+        placeholder="Buscar descrição ou categoria"
+        aria-label="Buscar lançamentos no extrato"
+        class="h-10 md:h-8 w-full md:w-[304px] rounded-md border border-line-strong bg-surface-sunken pl-9 pr-8 text-[15px] md:text-[13px] leading-normal text-fg placeholder:text-fg-subtle transition-colors focus:border-line-heavy focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+      />
+      @if (searchQuery().trim().length > 0) {
+        <button
+          type="button"
+          (click)="clearSearch()"
+          aria-label="Limpar busca"
+          class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded-sm text-fg-muted hover:bg-tint-strong hover:text-fg transition-colors cursor-pointer"
+        >
+          <lucide-icon name="x" class="size-3.5" [strokeWidth]="2.2" />
+        </button>
+      }
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
       <!-- Toggle Switch real com rótulo FIXO ("Só dias com movimento") -->
       <button
         type="button"
@@ -78,8 +124,8 @@
         obButton
         variant="ghost"
         size="sm"
-        class="md:hidden min-h-11 px-3.5 text-sm"
-        (click)="scrollToToday()"
+        class="md:hidden min-h-11 px-3.5 text-[13px]"
+        (click)="goToToday.emit()"
       >
         Hoje
       </button>
@@ -98,25 +144,29 @@
     <span class="text-right">Saldo</span>
   </div>
 
-  <!-- Lista de dias -->
-  <div #scrollContainer class="md:max-h-[540px] md:overflow-y-auto divide-y divide-line-faint">
+  <!-- Lista de dias + Scroll Infinito -->
+  <div
+    #scrollContainer
+    [class]="scrollContainerClass()"
+    [attr.aria-busy]="isLoadingMore() ? 'true' : null"
+  >
     @if (visibleDays().length === 0) {
       <div class="flex flex-col items-center justify-center gap-2.5 px-5 py-10 text-center">
         <p class="text-[15px] font-semibold text-fg">Nenhum dia encontrado</p>
         @if (searchQuery().trim()) {
           <p class="text-sm text-fg-muted max-w-[44ch]">
-            Nenhum lançamento corresponde a “{{ searchQuery().trim() }}” neste horizonte.
+            Nenhum lançamento corresponde a “{{ searchQuery().trim() }}” neste período.
           </p>
           <button type="button" obButton variant="secondary" size="sm" (click)="clearSearch()">
             Limpar busca
           </button>
         } @else {
           <p class="text-sm text-fg-muted max-w-[44ch]">
-            Não há dias com movimentações neste horizonte. Desative o filtro para ver todos os dias projetados.
+            Não há dias com movimentação em {{ periodLongTitle() }}.
           </p>
           @if (onlyActiveDays()) {
             <button type="button" obButton variant="secondary" size="sm" (click)="toggleOnlyActiveDays()">
-              Mostrar todos os dias
+              Ver todos os dias do período
             </button>
           }
         }
@@ -129,6 +179,7 @@
             [isToday]="isToday(day.date)"
             [isFuture]="isFuture(day.date)"
             [isExpanded]="expandedDate() === day.date"
+            [isFlashing]="flashingDate() === day.date"
             [reserveGoal]="reserveGoal()"
             (toggled)="toggleDay(day.date)"
           />
@@ -140,11 +191,29 @@
               (addTransaction)="addTransaction.emit($event)"
               (editTransaction)="editTransaction.emit($event)"
               (deleteTransaction)="deleteTransaction.emit($event)"
+              (manageRecurrence)="manageRecurrence.emit($event)"
             />
           }
         </div>
       }
     }
+
+    <!-- Sentinela de Scroll Infinito ("Carregando registros...") -->
+    <div
+      #loaderSentinel
+      role="status"
+      aria-live="polite"
+      [hidden]="remainingCount() <= 0 || visibleDays().length === 0"
+      class="flex items-center justify-center gap-2.5 min-h-[54px] px-5 py-3.5 border-t border-line-faint bg-surface-sunken text-[13px] font-medium transition-colors duration-150"
+      [class.text-fg-secondary]="isLoadingMore()"
+      [class.text-fg-muted]="!isLoadingMore()"
+    >
+      <span
+        class="inline-block size-[15px] shrink-0 rounded-full border-2 border-line-strong border-t-fg animate-spin"
+        aria-hidden="true"
+      ></span>
+      <span>Carregando registros...</span>
+    </div>
   </div>
 
   <!-- Rodapé do extrato -->
@@ -153,15 +222,8 @@
   >
     <span>{{ countInfoText() }}</span>
 
-    <div class="flex items-center gap-2.5">
-      @if (remainingCount() > 0) {
-        <button type="button" obButton variant="ghost" size="sm" (click)="loadMore()">
-          Mostrar mais ({{ remainingCount() }} restantes)
-        </button>
-      }
-      @if (rangeInfoText()) {
-        <span class="font-mono tabular-nums whitespace-nowrap">{{ rangeInfoText() }}</span>
-      }
-    </div>
+    @if (rangeInfoText()) {
+      <span class="font-mono tabular-nums whitespace-nowrap">{{ rangeInfoText() }}</span>
+    }
   </div>
 </section>

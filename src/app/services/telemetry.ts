@@ -1,4 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, catchError, of, tap } from 'rxjs';
+import { Api } from './api';
 import { DaySnapshotDTO } from '../models/transactions';
 import {
   AllowanceStatus,
@@ -12,10 +14,18 @@ const RESERVE_GOAL_KEY = 'openbudget_reserve_goal_amount';
 const DEFAULT_SAVINGS_PERCENT = 50.0;
 const DEFAULT_RESERVE_GOAL_AMOUNT = 5000;
 
+export interface SavingsTargetResponseDTO {
+  savingsTargetPercentage?: number;
+  targetSavingsPercentage?: number;
+  targetSavingsAmount?: number;
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class TelemetryService {
+  private api = inject(Api, { optional: true });
+
   readonly savingsGoalPercentage = signal<number>(this.loadSavedGoal());
   readonly reserveGoalAmount = signal<number>(this.loadSavedReserveGoal());
 
@@ -24,7 +34,7 @@ export class TelemetryService {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved !== null) {
         const val = parseFloat(saved);
-        if (!isNaN(val) && val >= 10 && val <= 90) {
+        if (!isNaN(val) && val >= 0 && val <= 100) {
           return val;
         }
       }
@@ -67,6 +77,48 @@ export class TelemetryService {
     } catch {
       // ignore
     }
+  }
+
+  syncSavingsTargetFromBackend(
+    percentage?: number | null,
+    targetAmount?: number | null
+  ): void {
+    if (typeof percentage === 'number' && Number.isFinite(percentage) && percentage >= 0 && percentage <= 100) {
+      this.savingsGoalPercentage.set(Math.round(percentage * 100) / 100);
+      try {
+        localStorage.setItem(STORAGE_KEY, String(Math.round(percentage * 100) / 100));
+      } catch {
+        // ignore
+      }
+    }
+    if (typeof targetAmount === 'number' && Number.isFinite(targetAmount) && targetAmount >= 0) {
+      this.setReserveGoalAmount(targetAmount);
+    }
+  }
+
+  saveSavingsTargetPercentage(percentage: number): Observable<SavingsTargetResponseDTO | null> {
+    const clamped = Math.min(100, Math.max(0, Math.round(percentage * 100) / 100));
+    this.savingsGoalPercentage.set(clamped);
+    try {
+      localStorage.setItem(STORAGE_KEY, clamped.toString());
+    } catch {
+      // ignore
+    }
+
+    if (!this.api) {
+      return of(null);
+    }
+
+    return this.api
+      .put<SavingsTargetResponseDTO>({ savingsTargetPercentage: clamped }, 'users/savings-target/')
+      .pipe(
+        tap((res) => {
+          if (res?.targetSavingsAmount !== undefined) {
+            this.setReserveGoalAmount(res.targetSavingsAmount);
+          }
+        }),
+        catchError(() => of(null))
+      );
   }
 
   resetSavingsGoalPercentage(defaultVal = 30.0): void {

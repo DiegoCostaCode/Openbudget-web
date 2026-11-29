@@ -1,79 +1,149 @@
 <div class="min-h-dvh w-full flex flex-col bg-canvas text-fg-secondary">
-  <!-- 1. Cabeçalho Superior Fixo -->
-  <ob-app-header
-    [(period)]="activePeriod"
-    [recurrenceCount]="recurrences().length"
-    (goToToday)="scrollToToday()"
-    (openRecurrences)="openRecurrenceModal()"
-    (newTransaction)="openNewTransaction('EXPENSE')"
-  />
+  <!-- 1. Cabeçalho Superior Fixo (Limpo no Desktop, Seletor de Período no Mobile) -->
+  <ob-app-header [(period)]="activePeriod" />
 
   <!-- 2. Conteúdo Principal Responsivo -->
   <main
     id="top"
     class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 md:gap-4 px-4 md:px-6 pt-3.5 md:pt-5 pb-[calc(92px+env(safe-area-inset-bottom,0px))] md:pb-10"
   >
-    <!-- Hero de Decisão (Saldo + Gasto Seguro Hoje) -->
-    <div
-      class="transition-opacity duration-150"
-      [class.opacity-60]="isLoading()"
-      [class.max-md:hidden]="activeMobileTab() !== 'inicio'"
-    >
-      <ob-decision-hero
-        [data]="heroData()"
-        (adjustGoal)="openSavingsModal()"
-      />
-    </div>
-
-    <!-- Curva de Projeção + Próximas Contas & Principais Saídas -->
-    <section
-      class="grid grid-cols-1 lg:grid-cols-[1.65fr_1fr] gap-3 md:gap-4 items-stretch transition-opacity duration-150"
-      [class.opacity-60]="isLoading()"
-      [class.max-md:hidden]="activeMobileTab() !== 'inicio'"
-      aria-label="Projeção do saldo, contas futuras e categorias"
-    >
-      <ob-projection-chart
-        [days]="chartDays()"
-        [reserveGoal]="reserveGoal()"
-        [horizon]="activePeriod()"
-        [todayIso]="todayStr"
-        (selectDay)="onSelectDayFromChart($event)"
-      />
-
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:flex lg:flex-col gap-3 md:gap-4">
-        <ob-upcoming-list
-          [items]="upcomingBills()"
-          (manage)="onManageUpcoming()"
-        />
-        <ob-category-bars
-          [items]="topCategories()"
-          [totalOutflow]="totalExpense()"
-          [horizon]="activePeriod()"
+    <!-- 2.0 Barra contextual de período personalizado (Mobile < 768px, oculta na aba Fixas) -->
+    @if (activePeriod() === 'CUSTOM') {
+      <div class="md:hidden" [class.hidden]="activeMobileTab() === 'fixas'">
+        <ob-custom-period-bar
+          variant="card"
+          [period]="customPeriod()"
+          [todayIso]="todayStr"
+          (monthSelected)="onSelectMonth($event)"
+          (prevMonth)="onStepMonth(-1)"
+          (nextMonth)="onStepMonth(1)"
+          (backToFullMonth)="onBackToFullMonth()"
+          (customize)="openPeriodModal()"
         />
       </div>
-    </section>
+    }
 
-    <!-- Extrato Diário Inteligente -->
+    <!-- 2.1 Shell do Resumo Superior (Visão Completa ou Versão Miniatura) -->
+    <div
+      id="section-overview"
+      class="flex flex-col gap-3 transition-opacity duration-150"
+      [class.opacity-60]="isLoading() && days().length > 0"
+      [class.max-md:hidden]="activeMobileTab() !== 'inicio'"
+    >
+      @if (overviewCompact()) {
+        <!-- Versão Miniatura (~76px no Desktop) -->
+        <ob-overview-mini
+          [hero]="heroData()"
+          [days]="chartDays()"
+          [todayIso]="todayStr"
+          [periodShortLabel]="periodBounds().shortLabel"
+          [nextUpcoming]="nextUpcomingBill()"
+          [topCategory]="leadingCategory()"
+          (expand)="setOverviewCompact(false)"
+          (adjustGoal)="openSavingsModal()"
+        />
+      } @else {
+        <!-- Barra discreta do Resumo Superior com botão Miniatura -->
+        <div class="flex items-center justify-between gap-3 min-h-11 md:min-h-8">
+          <div class="inline-flex items-center gap-2 min-w-0 text-xs text-fg-muted">
+            <span class="font-semibold text-fg-secondary whitespace-nowrap">Resumo financeiro</span>
+            <span aria-hidden="true">·</span>
+            <span class="font-mono tabular-nums truncate">{{ periodBounds().longTitle }}</span>
+          </div>
+
+          <button
+            type="button"
+            obButton
+            variant="ghost"
+            size="sm"
+            class="min-h-10 md:min-h-8 shrink-0"
+            aria-expanded="true"
+            title="Recolher resumo para versão miniatura"
+            (click)="setOverviewCompact(true)"
+          >
+            <lucide-icon name="minimize-2" class="size-3.5" [strokeWidth]="2" />
+            <span>Miniatura</span>
+          </button>
+        </div>
+
+        <!-- Visão Completa: Hero + Gráfico + Próximas Contas & Categorias -->
+        <div class="flex flex-col gap-3 md:gap-4">
+          <ob-decision-hero
+            [data]="heroData()"
+            (adjustGoal)="openSavingsModal()"
+          />
+
+          <section
+            class="grid grid-cols-1 lg:grid-cols-[1.65fr_1fr] gap-3 md:gap-4 items-stretch"
+            aria-label="Projeção do saldo, contas futuras e categorias"
+          >
+            <ob-projection-chart
+              [days]="chartDays()"
+              [reserveGoal]="reserveGoal()"
+              [horizon]="activePeriod()"
+              [periodTitle]="periodBounds().longTitle"
+              [periodShortLabel]="periodBounds().shortLabel"
+              [todayIso]="todayStr"
+              [minBalance]="heroData().minFutureBalance"
+              [minBalanceDate]="heroData().minFutureDate"
+              [healthStatus]="heroData().healthStatus"
+              (selectDay)="onSelectDayFromChart($event)"
+            />
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:flex lg:flex-col gap-3 md:gap-4">
+              <ob-upcoming-list
+                [items]="upcomingBills()"
+                [periodEnded]="isPeriodEnded()"
+                (manage)="onManageUpcoming()"
+              />
+              <ob-category-bars
+                [items]="topCategories()"
+                [totalOutflow]="totalExpense()"
+                [horizon]="periodBounds().shortLabel"
+              />
+            </div>
+          </section>
+        </div>
+      }
+    </div>
+
+    <!-- 2.2 Extrato Diário Inteligente (nunca desmontado durante recarregamento) -->
     <div [class.max-md:hidden]="activeMobileTab() !== 'extrato'">
-      @if (isLoading()) {
+      @if (isLoading() && days().length === 0) {
         <ob-card class="py-10 text-center">
           <p class="text-sm text-fg-muted">Carregando extrato...</p>
         </ob-card>
       } @else {
         <ob-ledger
           [days]="ledgerDays()"
-          [period]="activePeriod()"
+          [(period)]="activePeriod"
+          [customPeriod]="customPeriod()"
+          [periodLongTitle]="periodBounds().longTitle"
           [reserveGoal]="reserveGoal()"
           [todayIso]="todayStr"
           [deletingId]="deletingTxId()"
+          [recurrenceCount]="activeRecurrenceCount()"
+          [overviewCompact]="overviewCompact()"
+          [isRefreshing]="isLoading()"
+          [(onlyActiveDays)]="onlyActiveDays"
+          [(expandedDate)]="activeDate"
+          (goToToday)="scrollToToday()"
+          (openRecurrences)="openRecurrenceModal()"
+          (newTransaction)="openNewTransaction('EXPENSE')"
+          (monthSelected)="onSelectMonth($event)"
+          (prevMonth)="onStepMonth(-1)"
+          (nextMonth)="onStepMonth(1)"
+          (backToFullMonth)="onBackToFullMonth()"
+          (customizePeriod)="openPeriodModal()"
           (addTransaction)="openNewTransaction('EXPENSE', $event)"
           (editTransaction)="openEditTransaction($event)"
           (deleteTransaction)="onDeleteTransactionFromLedger($event)"
+          (manageRecurrence)="onManageUpcoming()"
         />
       }
     </div>
 
-    <!-- Aba Dedicada de Contas Fixas (Mobile < 768px) -->
+    <!-- 2.3 Aba Dedicada de Contas Fixas (Mobile < 768px) -->
     <section
       class="md:hidden"
       [class.hidden]="activeMobileTab() !== 'fixas'"
@@ -103,8 +173,8 @@
       [initialType]="modalType()"
       [initialEntryMode]="modalEntryMode()"
       [transaction]="editingTransaction()"
-      (saved)="onTransactionSaved()"
-      (deleted)="onTransactionDeleted()"
+      (saved)="onTransactionSaved($event)"
+      (deleted)="onTransactionDeleted($event)"
       (cancelled)="closeModal()"
     />
   }
@@ -123,10 +193,23 @@
   @if (isSavingsModalOpen()) {
     <app-savings-target-modal
       [initialGoal]="reserveGoal()"
-      [minFutureExclToday]="minFutureExclToday()"
-      [daysWindow]="futureDays().length || horizonDaysCount()"
+      [projectedEndBalance]="heroData().projectedEndBalance"
+      [spentToday]="heroData().todayExpenses"
+      [daysRemainingInMonth]="heroData().daysRemainingInMonth ?? 1"
+      [currentDailyAllowance]="heroData().dailyAllowance"
+      [totalMonthlyIncome]="totalMonthlyIncome()"
       (saved)="onSavingsGoalSaved($event)"
       (closed)="closeSavingsModal()"
+    />
+  }
+
+  <!-- Modal 4: Período de Análise Personalizado -->
+  @if (isPeriodModalOpen()) {
+    <app-custom-period-modal
+      [initialPeriod]="customPeriod()"
+      [todayIso]="todayStr"
+      (applied)="onCustomPeriodApplied($event)"
+      (closed)="closePeriodModal()"
     />
   }
 </div>

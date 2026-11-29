@@ -13,7 +13,11 @@ import { LucideAngularModule } from 'lucide-angular';
 import { Recurrences } from '../../../services/recurrences';
 import { Categories } from '../../../services/categories';
 import { Toast } from '../../../services/toast';
-import { RecurrenceDTO, TransactionFrequency } from '../../../models/recurrences';
+import {
+  RecurrenceDTO,
+  TransactionFrequency,
+  resolveRecurrenceCategoryName,
+} from '../../../models/recurrences';
 import { CategoryDTO } from '../../../models/categories';
 import { ObButton } from '../../primitives/ob-button/ob-button';
 import { ObBadge } from '../../primitives/ob-badge/ob-badge';
@@ -76,6 +80,7 @@ export class ObRecurrencesPanel implements OnInit {
   protected isSubmitting = signal<boolean>(false);
   protected errorMessage = signal<string | null>(null);
   protected confirmingDeleteId = signal<string | null>(null);
+  protected togglingId = signal<string | null>(null);
   protected selectedEditType = signal<'INCOME' | 'EXPENSE'>('EXPENSE');
 
   protected editForm!: FormGroup;
@@ -85,6 +90,7 @@ export class ObRecurrencesPanel implements OnInit {
     const list = ext ?? this.internalRecurrences();
     return list.map((rec) => ({
       ...rec,
+      active: rec.active !== false,
       frequency: this.resolveFrequency(rec),
       occurrences: this.resolveOccurrences(rec),
     }));
@@ -92,13 +98,13 @@ export class ObRecurrencesPanel implements OnInit {
 
   protected monthlyIncome = computed(() =>
     this.recurrences()
-      .filter((r) => r.type === 'INCOME')
+      .filter((r) => r.active !== false && r.type === 'INCOME')
       .reduce((sum, r) => sum + r.amount * (MONTHLY_MULTIPLIER[r.frequency] ?? 1), 0)
   );
 
   protected monthlyExpense = computed(() =>
     this.recurrences()
-      .filter((r) => r.type === 'EXPENSE')
+      .filter((r) => r.active !== false && r.type === 'EXPENSE')
       .reduce((sum, r) => sum + r.amount * (MONTHLY_MULTIPLIER[r.frequency] ?? 1), 0)
   );
 
@@ -159,6 +165,38 @@ export class ObRecurrencesPanel implements OnInit {
     return formatFullDate(iso);
   }
 
+  protected getCategoryName(rec: RecurrenceDTO): string {
+    return resolveRecurrenceCategoryName(rec);
+  }
+
+  protected toggleRecurrenceActive(rec: RecurrenceDTO): void {
+    const nextActive = rec.active === false;
+    this.togglingId.set(rec.id);
+    this.errorMessage.set(null);
+
+    this.recurrencesService.toggleActive(rec.id, nextActive).subscribe({
+      next: () => {
+        this.togglingId.set(null);
+        this.toast.info(
+          nextActive
+            ? `Recorrência "${rec.description}" reativada na projeção.`
+            : `Recorrência "${rec.description}" pausada.`,
+          nextActive ? 'Recorrência ativa' : 'Recorrência pausada'
+        );
+        this.changed.emit();
+        if (this.recurrencesInput() === null) {
+          this.loadRecurrences();
+        }
+      },
+      error: (err) => {
+        this.togglingId.set(null);
+        this.errorMessage.set('Não foi possível alterar o status da recorrência.');
+        this.toast.error('Não foi possível alterar o status da recorrência.');
+        console.error(err);
+      },
+    });
+  }
+
   protected openEdit(rec: RecurrenceDTO): void {
     const freq = this.resolveFrequency(rec);
     const occ = this.resolveOccurrences(rec);
@@ -175,7 +213,7 @@ export class ObRecurrencesPanel implements OnInit {
       startDate: rec.startDate,
       frequency: freq,
       occurrences: occ,
-      category: rec.category?.name || '',
+      category: resolveRecurrenceCategoryName(rec),
     });
   }
 

@@ -1,5 +1,6 @@
 <button
   type="button"
+  [attr.data-toggle-day]="day().date"
   [class]="rowClasses()"
   [attr.aria-expanded]="isExpanded()"
   (click)="toggled.emit()"
@@ -26,12 +27,8 @@
       <span class="text-fg-subtle font-normal truncate">Sem movimentações</span>
     } @else if (transactions().length === 1) {
       <span class="text-fg font-medium truncate">{{ transactions()[0].description }}</span>
-      @if (transactions()[0].category?.name) {
-        <span
-          class="inline-flex items-center rounded-sm border border-line-strong bg-tint-strong px-1.5 py-0.5 text-micro font-semibold text-fg-secondary whitespace-nowrap"
-        >
-          {{ transactions()[0].category?.name }}
-        </span>
+      @if (singleTxBadge(); as badge) {
+        <ob-badge [variant]="badge.variant" size="xs">{{ badge.label }}</ob-badge>
       }
     } @else {
       <span class="text-fg font-medium whitespace-nowrap">

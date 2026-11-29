@@ -15,7 +15,7 @@ import { Recurrences } from '../../services/recurrences';
 import { Categories } from '../../services/categories';
 import { Toast } from '../../services/toast';
 import { CategoryDTO } from '../../models/categories';
-import { TransactionDTO } from '../../models/transactions';
+import { TransactionDTO, resolveTransactionCategoryName } from '../../models/transactions';
 import { TransactionFrequency } from '../../models/recurrences';
 import { ObModal } from '../../ui/components/ob-modal/ob-modal';
 import { ObButton } from '../../ui/primitives/ob-button/ob-button';
@@ -52,8 +52,8 @@ export class TransactionForm implements OnInit {
   initialEntryMode = input<'SINGLE' | 'RECURRING'>('SINGLE');
   transaction = input<TransactionDTO | null>(null);
 
-  saved = output<void>();
-  deleted = output<void>();
+  saved = output<string>();
+  deleted = output<string>();
   cancelled = output<void>();
 
   form!: FormGroup;
@@ -90,7 +90,7 @@ export class TransactionForm implements OnInit {
       transactionDate: [defaultDate, [Validators.required]],
       frequency: ['MONTHLY', [Validators.required]],
       occurrences: [null, [Validators.min(2), Validators.max(999), Validators.pattern(/^\d+$/)]],
-      category: [tx?.category?.name || ''],
+      category: [tx ? resolveTransactionCategoryName(tx) : ''],
     });
 
     this.loadCategories();
@@ -142,7 +142,7 @@ export class TransactionForm implements OnInit {
       next: () => {
         this.isSubmitting.set(false);
         this.toast.info(`Lançamento "${tx.description}" removido.`, 'Lançamento removido');
-        this.deleted.emit();
+        this.deleted.emit(tx.transactionDate);
       },
       error: (err) => {
         this.isSubmitting.set(false);
@@ -183,7 +183,7 @@ export class TransactionForm implements OnInit {
               `Lançamento "${val.description.trim()}" atualizado.`,
               'Lançamento atualizado'
             );
-            this.saved.emit();
+            this.saved.emit(val.transactionDate);
           },
           error: (err) => {
             this.isSubmitting.set(false);
@@ -217,7 +217,7 @@ export class TransactionForm implements OnInit {
               `Recorrência "${val.description.trim()}" criada.`,
               'Recorrência salva'
             );
-            this.saved.emit();
+            this.saved.emit(val.transactionDate);
           },
           error: (err) => {
             this.isSubmitting.set(false);
@@ -244,7 +244,7 @@ export class TransactionForm implements OnInit {
             `Lançamento "${val.description.trim()}" adicionado.`,
             'Lançamento salvo'
           );
-          this.saved.emit();
+          this.saved.emit(val.transactionDate);
         },
         error: (err) => {
           this.isSubmitting.set(false);

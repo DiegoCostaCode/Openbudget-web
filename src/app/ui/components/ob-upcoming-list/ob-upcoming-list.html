@@ -13,7 +13,13 @@
 
   <div class="mt-2.5 flex flex-col divide-y divide-line-faint">
     @if (visibleItems().length === 0) {
-      <p class="py-3.5 text-xs text-fg-muted">Nenhuma conta futura prevista neste período.</p>
+      <p class="py-3.5 text-xs text-fg-muted">
+        {{
+          periodEnded()
+            ? 'Período já encerrado — sem vencimentos futuros.'
+            : 'Nenhuma conta futura prevista neste período.'
+        }}
+      </p>
     } @else {
       @for (item of visibleItems(); track item.id + '-' + item.date) {
         <div class="flex items-center justify-between gap-3 py-2.5 first:pt-1.5 last:pb-0">

@@ -19,6 +19,7 @@
           [deleting]="deletingId() === tx.id"
           (edit)="editTransaction.emit($event)"
           (delete)="deleteTransaction.emit($event)"
+          (manageRecurrence)="manageRecurrence.emit($event)"
         />
       }
     </div>

@@ -22,6 +22,7 @@ export class ObDayDetails {
   addTransaction = output<string>();
   editTransaction = output<TransactionDTO>();
   deleteTransaction = output<TransactionDTO>();
+  manageRecurrence = output<TransactionDTO>();
 
   protected transactions = computed(() => this.day().transactions || []);
   protected txCount = computed(() => this.transactions().length);

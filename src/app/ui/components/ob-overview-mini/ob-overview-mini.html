@@ -1,0 +1,222 @@
+<section
+  class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(190px,1.1fr)_minmax(180px,1fr)_minmax(180px,1fr)_auto] xl:grid-cols-[minmax(210px,1.15fr)_minmax(190px,1fr)_minmax(200px,1.1fr)_minmax(190px,1fr)_auto] items-center rounded-lg border border-line bg-surface overflow-hidden md:overflow-visible md:gap-3 lg:gap-0 md:p-4 lg:px-4 lg:py-3"
+  aria-label="Resumo financeiro em miniatura"
+>
+  <!-- 1. Saldo atual + status + entradas/saídas -->
+  <div
+    class="flex flex-col gap-1 min-w-0 px-3.5 py-3 md:p-0 lg:pr-4 border-b md:border-b-0 lg:border-r border-line-faint lg:border-line"
+  >
+    <div class="flex items-center justify-between gap-2 min-w-0">
+      <span class="text-[11.5px] font-medium text-fg-muted whitespace-nowrap">Saldo atual</span>
+      <span
+        class="inline-flex items-center gap-1.5 text-micro font-semibold whitespace-nowrap"
+        [class]="health().textClass"
+      >
+        <ob-dot [tone]="health().tone" />
+        <span>{{ health().text }}</span>
+      </span>
+    </div>
+    <strong
+      class="font-mono tabular-nums whitespace-nowrap text-[17px] font-bold leading-tight tracking-tight"
+      [class.text-danger]="hero().todayBalance < 0"
+      [class.text-fg]="hero().todayBalance >= 0"
+    >
+      {{ formattedBalance() }}
+    </strong>
+    <div class="flex items-center gap-1.5 text-[11.5px] text-fg-muted min-w-0">
+      <span class="inline-flex items-center gap-2 font-mono tabular-nums text-[11.5px]">
+        <span class="text-positive font-semibold whitespace-nowrap">{{ formattedInflow() }}</span>
+        <span aria-hidden="true">·</span>
+        <span class="text-fg-secondary font-medium whitespace-nowrap">{{ formattedOutflow() }}</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- 2. Gasto seguro hoje + mini barra + Meta -->
+  <div
+    class="flex flex-col gap-1 min-w-0 px-3.5 py-3 md:p-0 lg:px-4 border-b md:border-b-0 lg:border-r border-line-faint lg:border-line"
+  >
+    <div class="flex items-center justify-between gap-2 min-w-0">
+      <span class="text-[11.5px] font-medium text-fg-muted whitespace-nowrap">Gasto seguro hoje</span>
+      <button
+        type="button"
+        (click)="adjustGoal.emit()"
+        aria-label="Ajustar meta de reserva"
+        class="inline-flex shrink-0 items-center gap-1 min-h-8 md:min-h-0 rounded-sm border border-line-strong bg-surface-elevated px-2 md:px-1.5 py-1 md:py-0.5 font-mono tabular-nums text-micro font-semibold leading-tight text-fg-secondary whitespace-nowrap cursor-pointer transition-colors duration-150 hover:border-line-heavy hover:bg-tint-strong hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+      >
+        <lucide-icon name="shield" class="size-3 shrink-0" [strokeWidth]="2" />
+        <span>{{ goalCompact() }}</span>
+      </button>
+    </div>
+    <div class="flex items-baseline justify-between gap-2">
+      <strong
+        class="font-mono tabular-nums whitespace-nowrap text-[17px] font-bold leading-tight tracking-tight"
+        [class]="safeValueClass()"
+      >
+        {{ formattedSafeRemaining() }}
+      </strong>
+      <span class="font-mono tabular-nums whitespace-nowrap text-[11.5px] font-medium text-fg-muted">
+        {{ hero().usedPct }}%
+      </span>
+    </div>
+    <div
+      class="mt-0.5 h-[5px] w-full overflow-hidden rounded-sm border border-line-faint bg-surface-sunken"
+      aria-hidden="true"
+    >
+      <div
+        class="h-full rounded-xs transition-[width,background-color] duration-200 ease-out"
+        [class]="safeBarClass()"
+        [style.width.%]="hero().usedPct"
+      ></div>
+    </div>
+  </div>
+
+  <!-- 3. Sparkline SVG real da projeção -->
+  <div
+    class="flex flex-col gap-1 min-w-0 px-3.5 py-3 md:col-span-2 lg:col-span-1 md:pt-2.5 md:px-0 md:pb-0 lg:py-0 lg:px-4 border-b md:border-b-0 md:border-t lg:border-t-0 lg:border-r border-line-faint md:border-line"
+  >
+    <div class="flex items-center justify-between gap-2 min-w-0">
+      <span class="text-[11.5px] font-medium text-fg-muted whitespace-nowrap">
+        Projeção (<span class="font-mono">{{ periodShortLabel() }}</span>)
+      </span>
+      <span
+        class="font-mono tabular-nums whitespace-nowrap text-[11.5px] font-medium"
+        [class]="minLabelClass()"
+      >
+        {{ minLabelText() }}
+      </span>
+    </div>
+    <button
+      type="button"
+      (click)="expand.emit()"
+      aria-label="Expandir gráfico completo de projeção"
+      title="Clique para expandir o gráfico completo"
+      class="block w-full rounded-sm border border-transparent bg-surface-sunken px-1 py-0.5 text-left cursor-pointer transition-colors duration-150 hover:border-line-strong hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+    >
+      @if (sparkline(); as sp) {
+        <svg
+          class="block w-full h-8"
+          [attr.viewBox]="'0 0 ' + sp.W + ' ' + sp.H"
+          role="img"
+          aria-label="Miniatura da curva de projeção do saldo"
+        >
+          <defs>
+            <linearGradient id="obMiniSparkGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" [attr.stop-color]="sp.futureColor" stop-opacity="0.24" />
+              <stop offset="100%" [attr.stop-color]="sp.futureColor" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
+          <line
+            [attr.x1]="sp.padX"
+            [attr.y1]="sp.goalY"
+            [attr.x2]="sp.W - sp.padX"
+            [attr.y2]="sp.goalY"
+            stroke="rgba(255,255,255,0.28)"
+            stroke-dasharray="3 3"
+            stroke-width="1"
+          />
+          @if (sp.todayPt) {
+            <line
+              [attr.x1]="sp.todayPt.x"
+              y1="2"
+              [attr.x2]="sp.todayPt.x"
+              [attr.y2]="sp.baseY"
+              stroke="rgba(255,255,255,0.25)"
+              stroke-width="1"
+            />
+          }
+          @if (sp.areaD) {
+            <path [attr.d]="sp.areaD" fill="url(#obMiniSparkGrad)" />
+          }
+          @if (sp.pastD) {
+            <path
+              [attr.d]="sp.pastD"
+              fill="none"
+              stroke="#F4F4F7"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            />
+          }
+          @if (sp.futureD) {
+            <path
+              [attr.d]="sp.futureD"
+              fill="none"
+              [attr.stroke]="sp.futureColor"
+              stroke-width="1.8"
+              stroke-dasharray="4 3"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            />
+          }
+          @if (sp.todayPt) {
+            <circle
+              [attr.cx]="sp.todayPt.x"
+              [attr.cy]="sp.todayPt.y"
+              r="2.5"
+              fill="#F4F4F7"
+              stroke="#08080A"
+              stroke-width="1.2"
+            />
+          }
+          @if (sp.minPt) {
+            <circle
+              [attr.cx]="sp.minPt.x"
+              [attr.cy]="sp.minPt.y"
+              r="3"
+              [attr.fill]="sp.minColor"
+              stroke="#08080A"
+              stroke-width="1.2"
+            />
+          }
+        </svg>
+      } @else {
+        <div class="h-8 flex items-center justify-center text-micro text-fg-subtle">—</div>
+      }
+    </button>
+  </div>
+
+  <!-- 4. Próxima conta + Categoria líder (oculta entre 1024-1279px para manter faixa limpa) -->
+  <div
+    class="flex lg:hidden xl:flex flex-col gap-1 min-w-0 px-3.5 py-3 md:pt-2.5 md:px-0 md:pb-0 xl:py-0 xl:px-4 border-b md:border-b-0 md:border-t xl:border-t-0 xl:border-r border-line-faint md:border-line"
+  >
+    <div class="flex items-center justify-between gap-2 min-w-0">
+      <span class="text-[11.5px] font-medium text-fg-muted whitespace-nowrap">Próxima conta</span>
+      <span
+        class="inline-flex items-center gap-1 text-micro font-semibold whitespace-nowrap"
+        [class.text-warning]="nextBillInfo().isSoon"
+        [class.text-fg-muted]="!nextBillInfo().isSoon"
+      >
+        {{ nextBillInfo().dueText }}
+      </span>
+    </div>
+    <div class="flex items-center justify-between gap-2 min-w-0">
+      <span class="text-[13px] font-semibold text-fg truncate">{{ nextBillInfo().name }}</span>
+      <span class="font-mono tabular-nums whitespace-nowrap text-xs font-medium text-fg-secondary">
+        {{ nextBillInfo().amountText }}
+      </span>
+    </div>
+    <div class="flex items-center gap-1.5 text-[11.5px] text-fg-muted min-w-0">
+      <span class="truncate">{{ topCategoryText() }}</span>
+    </div>
+  </div>
+
+  <!-- 5. Ação Expandir -->
+  <div
+    class="flex flex-col items-stretch md:items-end justify-center px-3.5 py-2.5 md:pt-2.5 md:px-0 md:pb-0 lg:py-0 lg:pl-4 bg-surface-sunken md:bg-transparent md:border-t lg:border-t-0 border-line"
+  >
+    <button
+      type="button"
+      obButton
+      variant="ghost"
+      size="sm"
+      class="w-full md:w-auto min-h-11 md:min-h-8"
+      aria-expanded="false"
+      title="Expandir visão geral completa"
+      (click)="expand.emit()"
+    >
+      <lucide-icon name="maximize-2" class="size-3.5" [strokeWidth]="2" />
+      <span>Expandir</span>
+    </button>
+  </div>
+</section>

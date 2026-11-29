@@ -103,7 +103,7 @@ export class ObModal implements AfterViewInit, OnDestroy {
       typeof document !== 'undefined' &&
       document.contains(this.previousActiveElement)
     ) {
-      this.previousActiveElement.focus();
+      this.previousActiveElement.focus({ preventScroll: true });
     }
   }
 }

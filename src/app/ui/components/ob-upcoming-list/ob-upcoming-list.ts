@@ -23,6 +23,7 @@ export interface UpcomingBillItem {
 })
 export class ObUpcomingList {
   items = input<UpcomingBillItem[]>([]);
+  periodEnded = input<boolean>(false);
   manage = output<void>();
 
   protected visibleItems = computed(() => this.items().slice(0, 4));

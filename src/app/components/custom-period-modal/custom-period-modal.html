@@ -1,0 +1,110 @@
+<ob-modal title="Período de análise personalizado" size="md" (closed)="cancel()">
+  <form id="ob-period-form" (ngSubmit)="submit()" class="flex flex-col gap-3.5" novalidate>
+    <p class="text-[13px] text-fg-muted leading-relaxed">
+      Analise um mês fechado ou um intervalo específico (por exemplo, o ciclo entre o dia do salário ou fechamento da fatura).
+    </p>
+
+    @if (summaryError()) {
+      <div
+        class="rounded-md border border-danger-border bg-danger-dim px-3 py-2.5 text-xs text-danger"
+        role="alert"
+      >
+        {{ summaryError() }}
+      </div>
+    }
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label for="period-start" class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+          Data inicial <span class="text-warning">*</span>
+        </label>
+        <input
+          id="period-start"
+          name="startDate"
+          type="date"
+          [ngModel]="startDate()"
+          (ngModelChange)="onStartChange($event)"
+          class="h-11 w-full rounded-md border bg-surface-sunken px-3 font-mono tabular-nums text-base text-fg transition-colors focus:border-line-heavy focus:outline-none"
+          [class.border-danger]="!!startError()"
+          [class.border-line-strong]="!startError()"
+        />
+        @if (startError()) {
+          <p class="mt-1.5 text-xs text-danger">{{ startError() }}</p>
+        }
+      </div>
+
+      <div>
+        <label for="period-end" class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+          Data final <span class="text-warning">*</span>
+        </label>
+        <input
+          id="period-end"
+          name="endDate"
+          type="date"
+          [ngModel]="endDate()"
+          (ngModelChange)="onEndChange($event)"
+          class="h-11 w-full rounded-md border bg-surface-sunken px-3 font-mono tabular-nums text-base text-fg transition-colors focus:border-line-heavy focus:outline-none"
+          [class.border-danger]="!!endError()"
+          [class.border-line-strong]="!endError()"
+        />
+        @if (endError()) {
+          <p class="mt-1.5 text-xs text-danger">{{ endError() }}</p>
+        }
+      </div>
+    </div>
+
+    <div>
+      <span class="mb-1.5 block text-xs font-semibold text-fg-secondary">Atalhos rápidos</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          obButton
+          variant="ghost"
+          size="sm"
+          (click)="applyPreset('current-month')"
+        >
+          {{ currentMonthLabel() }}
+        </button>
+        <button
+          type="button"
+          obButton
+          variant="ghost"
+          size="sm"
+          (click)="applyPreset('next-month')"
+        >
+          {{ nextMonthLabel() }}
+        </button>
+        <button
+          type="button"
+          obButton
+          variant="ghost"
+          size="sm"
+          (click)="applyPreset('salary-cycle')"
+        >
+          Ciclo dia 05 → 04
+        </button>
+        <button
+          type="button"
+          obButton
+          variant="ghost"
+          size="sm"
+          (click)="applyPreset('first-half')"
+        >
+          {{ firstHalfLabel() }}
+        </button>
+      </div>
+    </div>
+  </form>
+
+  <div
+    obModalFooter
+    class="flex items-center justify-end gap-2 border-t border-line bg-surface-sunken px-5 py-3.5"
+  >
+    <button type="button" obButton variant="ghost" size="md" (click)="cancel()">
+      Cancelar
+    </button>
+    <button type="submit" form="ob-period-form" obButton variant="primary" size="md">
+      Aplicar período
+    </button>
+  </div>
+</ob-modal>

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
+import { HealthStatus } from '../../../models/transactions';
 import { ObCard } from '../../components/ob-card/ob-card';
 import { ObBadge, BadgeVariant } from '../../primitives/ob-badge/ob-badge';
 import { ObDot, DotTone } from '../../primitives/ob-dot/ob-dot';
@@ -20,13 +21,17 @@ export interface DecisionHeroData {
   periodOutflow: number;
   minFutureDate: string;
   minFutureBalance: number;
+  healthStatus: HealthStatus;
   reserveGoal: number;
+  targetSavingsPercentage: number | null;
+  projectedEndBalance: number | null;
+  projectedSavingsPercentage: number | null;
+  discretionaryPoolRemaining: number;
+  daysRemainingInMonth: number | null;
   dailyAllowance: number;
   todayExpenses: number;
-  remainingSafe: number;
-  remainingRaw: number;
+  remainingToday: number;
   usedPct: number;
-  cushion: number;
 }
 
 @Component({
@@ -53,39 +58,43 @@ export class ObDecisionHero {
   protected goalCompact = computed(() => formatBRLCompact(this.data().reserveGoal));
 
   protected minBalToneClass = computed(() => {
-    const d = this.data();
-    if (d.minFutureBalance < 0) return 'text-danger';
-    if (d.minFutureBalance < d.reserveGoal + 2500) return 'text-warning';
-    return 'text-fg-secondary';
+    return this.data().minFutureBalance < 0 ? 'text-danger' : 'text-fg-secondary';
   });
 
   protected health = computed<{ variant: BadgeVariant; dot: DotTone; text: string }>(() => {
+    switch (this.data().healthStatus) {
+      case 'CRITICAL':
+        return {
+          variant: 'danger',
+          dot: 'danger',
+          text: 'Mês no vermelho',
+        };
+      case 'WARNING':
+        return {
+          variant: 'warning',
+          dot: 'warning',
+          text: 'Atenção na meta',
+        };
+      case 'HEALTHY':
+      default:
+        return {
+          variant: 'positive',
+          dot: 'positive',
+          text: 'Fluxo saudável',
+        };
+    }
+  });
+
+  protected isDailyQuotaExceeded = computed(() => {
     const d = this.data();
-    if (d.minFutureBalance < 0) {
-      return {
-        variant: 'danger',
-        dot: 'danger',
-        text: `Saldo negativo · ${formatShortDate(d.minFutureDate)}`,
-      };
-    }
-    if (d.minFutureBalance < d.reserveGoal) {
-      return {
-        variant: 'warning',
-        dot: 'warning',
-        text: `Abaixo da meta · ${formatShortDate(d.minFutureDate)}`,
-      };
-    }
-    return {
-      variant: 'positive',
-      dot: 'positive',
-      text: 'Fluxo saudável',
-    };
+    return d.dailyAllowance > 0 && d.todayExpenses > d.dailyAllowance;
   });
 
   protected safeTone = computed<SafeBarTone>(() => {
     const d = this.data();
-    if (d.remainingRaw < 0 || d.dailyAllowance <= 0) return 'danger';
-    if (d.usedPct >= 76) return 'warning';
+    if (d.healthStatus === 'CRITICAL') return 'danger';
+    if (d.healthStatus === 'WARNING') return 'warning';
+    if (this.isDailyQuotaExceeded() || d.usedPct >= 76) return 'warning';
     return 'positive';
   });
 
@@ -101,31 +110,83 @@ export class ObDecisionHero {
     }
   });
 
-  protected formattedSafeRemaining = computed(() => formatBRL(this.data().remainingSafe));
+  protected formattedSafeRemaining = computed(() => formatBRL(this.data().remainingToday));
 
   protected safeAllowanceText = computed(() => {
     const d = this.data();
-    return d.dailyAllowance > 0
-      ? `de ${formatBRL(d.dailyAllowance)} disponíveis`
-      : 'teto diário zerado pela meta';
+    if (d.dailyAllowance <= 0) {
+      return 'teto diário zerado pela meta';
+    }
+    if (this.isDailyQuotaExceeded()) {
+      return `cota diária de ${formatBRL(d.dailyAllowance)} atingida`;
+    }
+    return `de ${formatBRL(d.dailyAllowance)} disponíveis`;
   });
 
   protected safeSpentText = computed(() => {
     const d = this.data();
-    return `${formatBRL(d.todayExpenses)} gastos hoje (${d.usedPct}%)`;
+    if (this.isDailyQuotaExceeded()) {
+      const exceeded = Math.round((d.todayExpenses - d.dailyAllowance) * 100) / 100;
+      return `${formatBRL(d.todayExpenses)} gastos hoje · ${formatBRL(exceeded)} acima da cota diária`;
+    }
+    if (d.dailyAllowance > 0) {
+      return `${formatBRL(d.todayExpenses)} gastos hoje (${d.usedPct}%)`;
+    }
+    return `${formatBRL(d.todayExpenses)} gastos hoje`;
   });
 
-  protected cushionInfo = computed(() => {
-    const cushion = this.data().cushion;
-    if (cushion >= 0) {
+  protected monthlyPoolInfo = computed(() => {
+    const d = this.data();
+    const pool = d.discretionaryPoolRemaining;
+    if (pool >= 0) {
       return {
-        isDeficit: false,
-        text: `Reserva protegida · +${formatBRL(cushion)} de folga`,
+        toneClass: 'text-positive',
+        text: `Folga de ${formatBRL(pool)} acima da meta`,
+      };
+    }
+    if (d.healthStatus === 'CRITICAL') {
+      return {
+        toneClass: 'text-danger',
+        text: `Déficit de ${formatBRL(Math.abs(pool))} abaixo da meta`,
       };
     }
     return {
-      isDeficit: true,
-      text: `Déficit de ${formatBRL(Math.abs(cushion))} frente à meta`,
+      toneClass: 'text-warning',
+      text: `Déficit de ${formatBRL(Math.abs(pool))} abaixo da meta`,
     };
   });
+
+  protected projectedMonthInfo = computed(() => {
+    const d = this.data();
+    if (d.projectedEndBalance === null) return null;
+
+    const endBalText = formatBRL(d.projectedEndBalance);
+    const pctParts: string[] = [];
+    if (d.projectedSavingsPercentage !== null) {
+      pctParts.push(`${this.formatPct(d.projectedSavingsPercentage)}%`);
+    }
+    if (d.targetSavingsPercentage !== null) {
+      pctParts.push(`meta ${this.formatPct(d.targetSavingsPercentage)}%`);
+    }
+
+    const toneClass =
+      d.healthStatus === 'CRITICAL'
+        ? 'text-danger'
+        : d.healthStatus === 'WARNING'
+          ? 'text-warning'
+          : 'text-fg-secondary';
+
+    return {
+      endBalText,
+      pctSuffix: pctParts.length === 2 ? `(${pctParts[0]} vs ${pctParts[1]})` : pctParts[0] ? `(${pctParts[0]})` : '',
+      toneClass,
+    };
+  });
+
+  private formatPct(value: number): string {
+    return value.toLocaleString('pt-BR', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+    });
+  }
 }

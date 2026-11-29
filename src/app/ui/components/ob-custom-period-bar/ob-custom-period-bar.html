@@ -1,0 +1,83 @@
+<div
+  [class]="
+    variant() === 'inline'
+      ? 'flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2.5 border-b border-line bg-surface-sunken px-5 py-2.5'
+      : 'flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2.5 rounded-lg border border-line-strong bg-surface px-3.5 py-3'
+  "
+  role="region"
+  aria-label="Seleção de mês ou período personalizado"
+>
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0 w-full md:w-auto">
+    <div class="inline-flex items-center gap-1.5 w-full md:w-auto">
+      <button
+        type="button"
+        obButton
+        variant="ghost"
+        size="icon"
+        class="!size-11 md:!size-8 shrink-0"
+        (click)="prevMonth.emit()"
+        aria-label="Mês anterior"
+      >
+        <lucide-icon name="chevron-left" class="size-4" [strokeWidth]="2" />
+      </button>
+
+      <select
+        [value]="activeMonth()"
+        (change)="onMonthChange($event)"
+        aria-label="Selecionar mês de análise"
+        class="h-11 md:h-[34px] flex-1 md:flex-initial min-w-0 md:min-w-[158px] rounded-md border border-line-strong bg-surface-sunken px-2.5 text-[15px] md:text-[13px] font-semibold text-fg cursor-pointer transition-colors duration-150 focus:border-line-heavy focus:outline-none"
+      >
+        @for (opt of monthOptions(); track opt.value) {
+          <option [value]="opt.value" [selected]="opt.value === activeMonth()">
+            {{ opt.label }}
+          </option>
+        }
+      </select>
+
+      <button
+        type="button"
+        obButton
+        variant="ghost"
+        size="icon"
+        class="!size-11 md:!size-8 shrink-0"
+        (click)="nextMonth.emit()"
+        aria-label="Próximo mês"
+      >
+        <lucide-icon name="chevron-right" class="size-4" [strokeWidth]="2" />
+      </button>
+    </div>
+
+    <span
+      class="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface-sunken px-2.5 py-1 font-mono tabular-nums text-xs text-fg-secondary whitespace-nowrap"
+    >
+      {{ rangeBadgeText() }}
+    </span>
+  </div>
+
+  <div class="inline-flex flex-wrap items-center gap-2 w-full md:w-auto justify-between md:justify-end">
+    @if (period().mode === 'range') {
+      <button
+        type="button"
+        obButton
+        variant="subtle"
+        size="sm"
+        class="min-h-11 md:min-h-8 flex-1 md:flex-initial"
+        (click)="backToFullMonth.emit()"
+      >
+        Mês inteiro
+      </button>
+    }
+
+    <button
+      type="button"
+      obButton
+      variant="ghost"
+      size="sm"
+      class="min-h-11 md:min-h-8 flex-1 md:flex-initial"
+      (click)="customize.emit()"
+    >
+      <lucide-icon name="calendar" class="size-3.5" [strokeWidth]="2" />
+      <span>Personalizar datas</span>
+    </button>
+  </div>
+</div>

@@ -106,13 +106,23 @@
         class="mt-2 flex flex-col md:flex-row md:flex-wrap md:items-center justify-between gap-1 md:gap-x-3 text-xs text-fg-muted"
       >
         <span class="font-mono tabular-nums">{{ safeSpentText() }}</span>
-        <span
-          [class.text-danger]="cushionInfo().isDeficit"
-          [class.text-fg-secondary]="!cushionInfo().isDeficit"
-        >
-          {{ cushionInfo().text }}
+        <span [class]="monthlyPoolInfo().toneClass">
+          {{ monthlyPoolInfo().text }}
         </span>
       </div>
+      @if (projectedMonthInfo(); as proj) {
+        <div
+          class="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-line-faint pt-1.5 text-micro text-fg-muted"
+        >
+          <span>Fim do mês projetado</span>
+          <span class="font-mono tabular-nums">
+            <strong class="font-semibold" [class]="proj.toneClass">{{ proj.endBalText }}</strong>
+            @if (proj.pctSuffix) {
+              <span class="ml-1 text-fg-muted">{{ proj.pctSuffix }}</span>
+            }
+          </span>
+        </div>
+      }
     </div>
   </ob-card>
 </section>

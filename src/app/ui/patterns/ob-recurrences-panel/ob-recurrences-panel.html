@@ -74,18 +74,22 @@
       } @else {
         @for (rec of recurrences(); track rec.id) {
           <div
-            class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 md:gap-3 rounded-md border border-line bg-surface-sunken p-3"
+            class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 md:gap-3 rounded-md border border-line bg-surface-sunken p-3 transition-opacity duration-150"
+            [class.opacity-60]="rec.active === false"
           >
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <ob-icon-box [type]="rec.type" />
               <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2 min-w-0">
+                <div class="flex items-center gap-2 min-w-0 flex-wrap">
                   <span class="text-sm font-semibold text-fg truncate">{{ rec.description }}</span>
+                  <ob-badge [variant]="rec.active !== false ? 'positive' : 'neutral'" size="xs">
+                    {{ rec.active !== false ? 'Ativa' : 'Pausada' }}
+                  </ob-badge>
                   <ob-badge variant="warning" size="xs">{{ getFrequencyLabel(rec.frequency) }}</ob-badge>
                 </div>
                 <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
-                  @if (rec.category?.name) {
-                    <span>{{ rec.category?.name }}</span>
+                  @if (getCategoryName(rec); as catName) {
+                    <span>{{ catName }}</span>
                     <span>·</span>
                   }
                   <span class="font-mono tabular-nums">Início {{ formatDate(rec.startDate) }}</span>
@@ -127,6 +131,16 @@
                     Cancelar
                   </button>
                 } @else {
+                  <button
+                    type="button"
+                    obButton
+                    variant="ghost"
+                    size="sm"
+                    [disabled]="togglingId() === rec.id"
+                    (click)="toggleRecurrenceActive(rec)"
+                  >
+                    {{ rec.active !== false ? 'Pausar' : 'Ativar' }}
+                  </button>
                   <button
                     type="button"
                     obButton

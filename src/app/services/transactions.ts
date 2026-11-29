@@ -11,14 +11,29 @@ export interface CreateTransactionDTO {
   category?: string;
 }
 
+export interface GenerateViewParams {
+  days?: number;
+  startDate?: string;
+  endDate?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class Transactions {
   constructor(private api: Api) {}
 
-  generateView(days: number = 30): Observable<ProjectionSnapshotDTO> {
-    return this.api.get<ProjectionSnapshotDTO>(`transaction/generateview/?days=${days}`).pipe(
+  generateView(params: number | GenerateViewParams = 30): Observable<ProjectionSnapshotDTO> {
+    let query: string;
+    if (typeof params === 'number') {
+      query = `days=${params}`;
+    } else if (params.startDate && params.endDate) {
+      query = `startDate=${encodeURIComponent(params.startDate)}&endDate=${encodeURIComponent(params.endDate)}`;
+    } else {
+      query = `days=${params.days ?? 30}`;
+    }
+
+    return this.api.get<ProjectionSnapshotDTO>(`transaction/generateview/?${query}`).pipe(
       catchError((err) => {
         return throwError(() => err);
       })

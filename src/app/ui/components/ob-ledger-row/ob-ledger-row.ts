@@ -1,14 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
-import { DaySnapshotDTO } from '../../../models/transactions';
+import {
+  DaySnapshotDTO,
+  isRecurringTransaction,
+  resolveTransactionCategoryName,
+} from '../../../models/transactions';
 import { ObMoney, MoneyVariant } from '../../primitives/ob-money/ob-money';
 import { ObDate } from '../../primitives/ob-date/ob-date';
+import { ObBadge, BadgeVariant } from '../../primitives/ob-badge/ob-badge';
 import { formatBRLAbs } from '../../utils/formatters';
 
 @Component({
   selector: 'ob-ledger-row',
   standalone: true,
-  imports: [LucideAngularModule, ObMoney, ObDate],
+  imports: [LucideAngularModule, ObMoney, ObDate, ObBadge],
   templateUrl: './ob-ledger-row.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -20,6 +25,7 @@ export class ObLedgerRow {
   isToday = input(false);
   isFuture = input(false);
   isExpanded = input(false);
+  isFlashing = input(false);
   reserveGoal = input<number>(5000);
 
   toggled = output<void>();
@@ -27,6 +33,26 @@ export class ObLedgerRow {
   protected transactions = computed(() => this.day().transactions || []);
   protected isEmpty = computed(() => this.transactions().length === 0);
   protected isDanger = computed(() => this.day().balance < 0);
+
+  protected singleTxBadge = computed<{ label: string; variant: BadgeVariant } | null>(() => {
+    const txs = this.transactions();
+    if (txs.length !== 1) return null;
+    const tx = txs[0];
+    if (tx.tag) {
+      return {
+        label: tx.tag,
+        variant: tx.tag === 'Fatura' ? 'neutral' : 'warning',
+      };
+    }
+    if (isRecurringTransaction(tx)) {
+      return { label: 'Recorrente', variant: 'warning' };
+    }
+    const cat = resolveTransactionCategoryName(tx);
+    if (cat && cat !== 'Outros') {
+      return { label: cat, variant: 'neutral' };
+    }
+    return null;
+  });
 
   protected totalInflow = computed(() =>
     this.transactions()
@@ -54,7 +80,6 @@ export class ObLedgerRow {
   protected balanceVariant = computed<MoneyVariant>(() => {
     const bal = this.day().balance;
     if (bal < 0) return 'balance-danger';
-    if (bal < this.reserveGoal() && this.isFuture()) return 'balance-warning';
     return 'balance';
   });
 
@@ -72,11 +97,17 @@ export class ObLedgerRow {
       'md:grid-cols-[125px_minmax(180px,1fr)_128px_128px_140px] md:gap-3 md:py-3 md:pr-5 md:pl-[17px] ' +
       'text-sm focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-fg';
 
+    if (this.isFlashing()) {
+      return `${base} border-l-positive bg-positive-dim`;
+    }
     if (this.isDanger()) {
       return `${base} border-l-danger bg-danger-dim/40 hover:bg-danger-dim/60`;
     }
     if (this.isToday()) {
       return `${base} border-l-positive bg-positive-dim/40 hover:bg-positive-dim/60`;
+    }
+    if (this.isExpanded()) {
+      return `${base} border-l-line-heavy bg-tint-selected hover:bg-tint-selected`;
     }
     return `${base} border-l-transparent bg-transparent hover:bg-tint-hover`;
   });

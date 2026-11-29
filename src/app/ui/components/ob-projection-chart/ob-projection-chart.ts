@@ -12,7 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
-import { DaySnapshotDTO } from '../../../models/transactions';
+import { DaySnapshotDTO, HealthStatus } from '../../../models/transactions';
 import { ObCard } from '../ob-card/ob-card';
 import { ObButton } from '../../primitives/ob-button/ob-button';
 import {
@@ -67,7 +67,12 @@ export class ObProjectionChart implements AfterViewInit, OnDestroy {
   days = input<DaySnapshotDTO[]>([]);
   reserveGoal = input<number>(5000);
   horizon = input<string>('30D');
+  periodTitle = input<string | null>(null);
+  periodShortLabel = input<string | null>(null);
   todayIso = input<string>(getTodayIso());
+  minBalance = input<number | null>(null);
+  minBalanceDate = input<string | null>(null);
+  healthStatus = input<HealthStatus | null>(null);
 
   selectDay = output<string>();
 
@@ -92,8 +97,10 @@ export class ObProjectionChart implements AfterViewInit, OnDestroy {
   }
 
   protected horizonTitle = computed(
-    () => HORIZON_TITLES[this.horizon()] ?? 'período selecionado'
+    () => this.periodTitle() || HORIZON_TITLES[this.horizon()] || 'período selecionado'
   );
+
+  protected shortLabel = computed(() => this.periodShortLabel() || this.horizon());
 
   protected isCompact = computed(() => this.stageWidth() < 540);
   protected svgWidth = computed(() =>
@@ -121,18 +128,29 @@ export class ObProjectionChart implements AfterViewInit, OnDestroy {
     const plotH = H - padT - padB;
     const baseY = padT + plotH;
 
-    let todayIdx = rawDays.findIndex((d) => d.date === today);
-    if (todayIdx === -1) {
-      const pastIdx = rawDays.findIndex((d) => d.date > today);
-      todayIdx = pastIdx === -1 ? rawDays.length - 1 : Math.max(0, pastIdx - 1);
-    }
+    const todayIdx = rawDays.findIndex((d) => d.date === today);
+    const hasToday = todayIdx >= 0;
 
-    const futureDays = rawDays.slice(todayIdx);
-    const minFutureDay = futureDays.reduce(
-      (min, d) => (d.balance < min.balance ? d : min),
-      futureDays[0] ?? rawDays[0]
-    );
-    const minIdx = rawDays.findIndex((d) => d.date === minFutureDay.date);
+    const backendMinDate = this.minBalanceDate();
+    const backendMinBalance = this.minBalance();
+    const backendMinIdx = backendMinDate ? rawDays.findIndex((d) => d.date === backendMinDate) : -1;
+
+    let minFutureDay: DaySnapshotDTO;
+    let minIdx: number;
+    if (backendMinIdx >= 0 && typeof backendMinBalance === 'number' && Number.isFinite(backendMinBalance)) {
+      minIdx = backendMinIdx;
+      minFutureDay = { ...rawDays[backendMinIdx], balance: backendMinBalance };
+    } else if (backendMinDate && typeof backendMinBalance === 'number' && Number.isFinite(backendMinBalance)) {
+      minIdx = -1;
+      minFutureDay = { date: backendMinDate, balance: backendMinBalance, transactions: [] };
+    } else {
+      const minCandidates = hasToday ? rawDays.slice(todayIdx) : rawDays;
+      minFutureDay = minCandidates.reduce(
+        (min, d) => (d.balance < min.balance ? d : min),
+        minCandidates[0] ?? rawDays[0]
+      );
+      minIdx = rawDays.findIndex((d) => d.date === minFutureDay.date);
+    }
     const lastDay = rawDays[rawDays.length - 1];
 
     const balances = rawDays.map((d) => d.balance);
@@ -175,21 +193,34 @@ export class ObProjectionChart implements AfterViewInit, OnDestroy {
     const linePath = (pts: ChartPoint[]) =>
       pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
 
-    const pastPts = points.slice(0, todayIdx + 1);
-    const futurePts = points.slice(todayIdx);
-    const pastD = pastPts.length > 0 ? linePath(pastPts) : '';
-    const futureD = futurePts.length > 0 ? linePath(futurePts) : '';
+    let pastPts: ChartPoint[] = [];
+    let futurePts: ChartPoint[] = [];
+    if (hasToday) {
+      pastPts = points.slice(0, todayIdx + 1);
+      futurePts = points.slice(todayIdx);
+    } else if (rawDays.length > 0 && rawDays[0].date > today) {
+      futurePts = points;
+    } else {
+      pastPts = points;
+    }
+    const pastD = pastPts.length >= 2 ? linePath(pastPts) : '';
+    const futureD = futurePts.length >= 2 ? linePath(futurePts) : '';
     const areaD =
-      points.length > 0
+      points.length >= 2
         ? `${linePath(points)} L ${points[points.length - 1].x} ${baseY} L ${points[0].x} ${baseY} Z`
         : '';
 
+    const status = this.healthStatus();
     const futureColor =
-      minFutureDay.balance < 0
+      status === 'CRITICAL'
         ? '#F87171'
-        : minFutureDay.balance < goal
+        : status === 'WARNING'
           ? '#F59E0B'
-          : '#34D399';
+          : status === 'HEALTHY'
+            ? '#34D399'
+            : minFutureDay.balance < 0
+              ? '#F87171'
+              : '#34D399';
 
     const gridLines: GridLineItem[] = [];
     for (let t = 0; t <= 3; t++) {
@@ -223,18 +254,18 @@ export class ObProjectionChart implements AfterViewInit, OnDestroy {
     const hasZeroLine = yMin < 0 && yMax > 0;
     const zeroY = hasZeroLine ? Math.round(yFor(0) * 10) / 10 : 0;
 
-    const todayPt = points[todayIdx] ?? points[0];
+    const todayPt = hasToday ? points[todayIdx] : null;
     const todayPillW = isCompact ? 52 : 46;
     const todayPillH = isCompact ? 22 : 19;
-    const todayPillX = Math.max(
-      padL,
-      Math.min(W - padR - todayPillW, todayPt.x - todayPillW / 2)
-    );
+    const todayPillX = todayPt
+      ? Math.max(padL, Math.min(W - padR - todayPillW, todayPt.x - todayPillW / 2))
+      : padL;
 
-    const minPt = points[minIdx] ?? todayPt;
+    const minPt = (minIdx >= 0 ? points[minIdx] : null) ?? todayPt ?? points[0];
+    const minValForLabel = minFutureDay.balance;
     const minText = isCompact
-      ? `Mín. ${formatBRLCompact(minPt.day.balance)}`
-      : `Menor: ${formatBRLCompact(minPt.day.balance)}`;
+      ? `Mín. ${formatBRLCompact(minValForLabel)}`
+      : `Menor: ${formatBRLCompact(minValForLabel)}`;
     const minFont = isCompact ? 11 : 10.5;
     const minBoxH = isCompact ? 23 : 21;
     const minBoxW = Math.max(
@@ -263,10 +294,13 @@ export class ObProjectionChart implements AfterViewInit, OnDestroy {
     }
     const minColor = minPt.day.balance < 0 ? '#F87171' : '#F59E0B';
 
-    const midIdx = Math.round((todayIdx + rawDays.length - 1) / 2);
-    const candidateIdxs = isCompact
-      ? [todayIdx, midIdx, rawDays.length - 1]
-      : [0, todayIdx, midIdx, rawDays.length - 1];
+    const anchorIdx = hasToday ? todayIdx : 0;
+    const midIdx = Math.round((anchorIdx + rawDays.length - 1) / 2);
+    const candidateIdxs = hasToday
+      ? isCompact
+        ? [todayIdx, midIdx, rawDays.length - 1]
+        : [0, todayIdx, midIdx, rawDays.length - 1]
+      : [0, midIdx, rawDays.length - 1];
     const uniqueTickIdxs: number[] = [];
     for (const idx of Array.from(new Set(candidateIdxs)).sort((a, b) => a - b)) {
       if (uniqueTickIdxs.length === 0) {
@@ -277,7 +311,7 @@ export class ObProjectionChart implements AfterViewInit, OnDestroy {
       const dist = points[idx].x - points[prevIdx].x;
       if (dist >= 58) {
         uniqueTickIdxs.push(idx);
-      } else if (idx === todayIdx && prevIdx === 0) {
+      } else if (hasToday && idx === todayIdx && prevIdx === 0) {
         uniqueTickIdxs[uniqueTickIdxs.length - 1] = idx;
       }
     }
@@ -294,7 +328,7 @@ export class ObProjectionChart implements AfterViewInit, OnDestroy {
         x: p.x,
         label: formatShortDate(p.day.date),
         anchor,
-        isToday: idx === todayIdx,
+        isToday: hasToday && idx === todayIdx,
       };
     });
 
@@ -403,14 +437,9 @@ export class ObProjectionChart implements AfterViewInit, OnDestroy {
       minLabel: `Menor saldo · ${formatShortDate(c.minFutureDay.date)}`,
       minVal: formatBRL(c.minFutureDay.balance),
       minTone: this.balanceToneClass(c.minFutureDay.balance),
-      endLabel: `Previsto em ${this.horizon()}`,
+      endLabel: `Saldo final (${this.shortLabel()})`,
       endVal: formatBRL(c.lastDay.balance),
-      endTone:
-        c.lastDay.balance < 0
-          ? 'text-danger'
-          : c.lastDay.balance < this.reserveGoal()
-            ? 'text-warning'
-            : 'text-positive',
+      endTone: c.lastDay.balance < 0 ? 'text-danger' : 'text-fg',
     };
   });
 
@@ -424,6 +453,10 @@ export class ObProjectionChart implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.resizeObserver?.disconnect();
+  }
+
+  remeasure(): void {
+    this.measureStage();
   }
 
   private measureStage(): void {
@@ -505,7 +538,6 @@ export class ObProjectionChart implements AfterViewInit, OnDestroy {
 
   private balanceToneClass(balance: number): string {
     if (balance < 0) return 'text-danger';
-    if (balance < this.reserveGoal()) return 'text-warning';
     return 'text-fg';
   }
 

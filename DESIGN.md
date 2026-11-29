@@ -1,676 +1,403 @@
-# DESIGN.md — OpenBudget · Technical Brutalism
+# DESIGN.md — OpenBudget 2.0 · Obsidian Clarity
 
-> Especificação de design do frontend OpenBudget (Angular 21 + Tailwind CSS v4).
-> Escrita para ser seguida por humanos **e por outros modelos de IA**. Tudo aqui é normativo.
+> Especificação normativa de design do frontend OpenBudget (Angular 21 + Tailwind CSS v4).
+> Escrita para orientar pessoas **e agentes de IA** sem ambiguidade. Evolução da v1 (*Technical Brutalism*) para **Obsidian Clarity**: tema escuro profundo com clareza financeira imediata, micro-raios arquitetônicos (`4px–8px`), tipografia híbrida humana e cor semântica contida.
 
 ---
 
 ## 0. Como usar este documento
 
-1. **Fonte da verdade:** este arquivo. O [`prototype.html`](./prototype.html) é a referência visual, mas onde os dois divergem **vale o DESIGN.md** (divergências listadas na §11).
-2. **Hierarquia obrigatória:** `Tokens → Primitivos → Componentes → Padrões → Layouts`. Um nível só pode usar níveis abaixo dele.
-3. **Nunca invente tokens, cores, raios ou sombras.** Se algo não existe aqui, componha a partir dos primitivos existentes. Se for realmente impossível, pare e pergunte.
-4. **Classes canônicas:** as strings de classe de cada componente são o contrato. Copie-as; não "aproxime".
-5. Antes de entregar qualquer UI, rode o **checklist da §12**.
+1. **Fonte da verdade:** este arquivo. O protótipo interativo de referência é [`prototype.html`](./prototype.html), e os arquivos [`tokens.css`](./tokens.css) e [`styles.css`](./styles.css) espelham diretamente a §3.
+2. **Hierarquia obrigatória:** `Tokens → Primitivos → Componentes → Padrões → Layouts`. Cada nível só consome níveis abaixo dele.
+3. **Zero tokens improvisados:** não use `bg-zinc-*`, `rounded-2xl`, hex soltos ou opacidades arbitrárias em componentes. Use apenas os tokens semânticos da §2 e §3.
+4. **Classes canônicas:** as classes descritas aqui representam o contrato visual. Preserve proporções, contrastes e estados interativos.
+5. Antes de entregar qualquer tela ou componente, valide todos os itens do **checklist da §11**.
 
 ---
 
-## 1. Princípios (invioláveis)
+## 1. Princípios
 
 | # | Princípio | Regra prática |
 |---|---|---|
-| P1 | **Geometria de 90°** | Zero `rounded-*`. Única exceção: o cursor (§9.1). |
-| P2 | **Monocromia absoluta** | Só preto, grafite, prata e branco. **Proibido qualquer matiz** (azul, verde, vermelho, laranja…). Hierarquia vem de luminosidade, peso e borda. |
-| P3 | **Sem sombras, sem gradientes em componentes** | O único gradiente do sistema é o fundo da página (§2.5). Nenhum `shadow-*`, `glow` ou `blur`. |
-| P4 | **Extrato é o protagonista** | Layout *ledger-centric*: o extrato diário ocupa a largura total; o resto é secundário e compacto. |
-| P5 | **Zero ruído textual** | Nada de textos didáticos ("Esta é sua projeção…", "Clique para…", "Categoria:"). Dados, datas e rótulos curtos falam por si. |
-| P6 | **Precisão tipográfica** | Interface inteira em monoespaçada; todo número com `tabular-nums`. |
-| P7 | **Revelação progressiva** | Insights começam recolhidos; detalhes do dia só abrem sob demanda. |
+| P1 | **Profundidade em Obsidiana** | Separação de planos por escada de superfícies (`#08080A → #111115 → #191920`) com bordas sutis (`white/8` a `white/14`), em vez de caixas pretas recortadas por bordas duras. |
+| P2 | **Micro-raios arquitetônicos (4–8px)** | Geometria precisa e acolhedora: `4px` em badges/barras, `6px` em botões/inputs/itens, `8px` em cards/painéis/modais. Proibido `0px` rígido generalizado e proibido pílula/arredondamento excessivo (`16px–24px`). |
+| P3 | **Cor semântica contida** | Base neutra escura + **esmeralda** (entradas, folga, meta atingida), **âmbar** (vencimentos próximos, menor saldo projetado, atenção) e **coral** (saldo negativo, risco crítico, erro). Saídas comuns permanecem neutras claras para evitar fadiga visual. |
+| P4 | **Tipografia híbrida e tabular** | `Plus Jakarta Sans` em *sentence case* para leitura humana (títulos, descrições, botões, rótulos) + `JetBrains Mono` com `tabular-nums` **exclusivamente** para valores monetários, datas, horizontes (`30D/90D/12M`) e eixos de gráfico. |
+| P5 | **Hierarquia orientada a decisão** | O usuário vê de imediato **onde está e quanto pode gastar hoje** (Hero de Decisão + Curva de Projeção), antes de mergulhar no detalhamento do extrato. |
+| P6 | **Linguagem humana e direta** | Português natural e objetivo (*"Sair"*, *"Novo lançamento"*, *"Pode gastar hoje"*, *"Só dias com movimento"*). Proibido colchetes de terminal (`[ SAIR ]`), barras de comentário (`// SEM MOVIMENTAÇÕES`) ou jargão técnico. |
+| P7 | **Igualdade Desktop e Mobile** | Desktop e Mobile têm a mesma inteligência financeira (projeção `30D/90D/12M`, gasto seguro, contas futuras e extrato filtrável), reorganizados para mouse/teclado ou polegar sem controles duplicados. |
 
 ---
 
 ## 2. Tokens
 
-### 2.1 Paleta primitiva (referência — **não use direto em componentes**)
+### 2.1 Paleta primitiva (referência — não usar diretamente em componentes)
 
-| Primitivo | Hex | Observação |
+| Primitivo | Hex | Papel |
 |---|---|---|
-| `obsidian-950` | `#050507` | Preto base |
-| `obsidian-900` | `#0A0A0E` | Superfície de painéis |
-| `obsidian-850` | `#101015` | Reservado (não usado) |
-| `obsidian-800` | `#16161D` | Hover de superfície |
-| `obsidian-700` | `#22222B` | Reservado (não usado) |
-| `graphite-scroll` | `#272733` | Thumb do scrollbar |
-| `silver-100` | `#FFFFFF` | Branco puro |
-| `silver-200` | `#F4F4F6` | |
-| `silver-300` | `#D4D4D8` | |
-| `silver-400` | `#A1A1AA` | |
-| `silver-500` | `#71717A` | |
-| `silver-600` | `#52525B` | **Novo.** O protótipo usa `text-silver-600` sem defini-lo |
-| `canvas-top` | `#09090E` | Só no gradiente de fundo |
-| `canvas-bottom` | `#030305` | Só no gradiente de fundo |
+| `obsidian-950` | `#08080A` | Canvas principal da aplicação |
+| `obsidian-925` | `#0B0B0E` | Superfície rebaixada (inputs, trilhas, gavetas) |
+| `obsidian-900` | `#111115` | Superfície primária de cards e painéis |
+| `obsidian-850` | `#191920` | Superfície elevada, hover e destaque |
+| `obsidian-800` | `#23232D` | Thumb de scrollbar / estado pressionado |
+| `slate-100` | `#F4F4F7` | Branco quente principal (evita ofuscamento puro) |
+| `slate-200` | `#C8C8D2` | Texto secundário e saídas regulares |
+| `slate-300` | `#9494A3` | Rótulos, metadados e eixos |
+| `slate-400` | `#828293` | Metadados discretos (ainda ≥ 4,5:1 sobre `surface`) |
+| `emerald-400` | `#34D399` | Semântico positivo / folga / entrada |
+| `emerald-500` | `#10B981` | Borda e preenchimento forte positivo |
+| `amber-500` | `#F59E0B` | Semântico de atenção / vencimento próximo / menor saldo |
+| `coral-400` | `#F87171` | Semântico de risco crítico / saldo negativo / erro |
+| `coral-500` | `#EF4444` | Borda e ação destrutiva forte |
 
-### 2.2 Tokens semânticos de cor (**os únicos permitidos em componentes**)
+### 2.2 Tokens semânticos de cor (**únicos permitidos em componentes**)
 
 **Superfícies**
 
 | Token | Valor | Classe | Uso |
 |---|---|---|---|
-| `canvas` | `#050507` | `bg-canvas` | Fundo da página, header do app |
-| `surface` | `#0A0A0E` | `bg-surface` | Painéis, itens de transação, cards |
-| `surface-sunken` | `#050507` | `bg-surface-sunken` | Barras de painel, cabeçalho de colunas, gavetas internas |
-| `surface-hover` | `#16161D` | `hover:bg-surface-hover` | Hover de botão secundário |
+| `canvas` | `#08080A` | `bg-canvas` | Fundo global da página |
+| `surface-sunken` | `#0B0B0E` | `bg-surface-sunken` | Campos de formulário, cabeçalho de tabela, trilhas de barra, gaveta interna |
+| `surface` | `#111115` | `bg-surface` | Cards, painéis, modais, barra superior e navegação mobile |
+| `surface-elevated` | `#191920` | `bg-surface-elevated` | Hover de cards/botões secundários, item ativo em segmented control, tooltips |
 
-**Tints (sobreposição branca translúcida)**
+**Tints (sobreposição translúcida neutra)**
 
 | Token | Valor | Classe | Uso |
 |---|---|---|---|
-| `tint-hover` | `rgb(255 255 255 / .03)` | `hover:bg-tint-hover` | Hover de linhas e faixas clicáveis |
-| `tint-selected` | `rgb(255 255 255 / .04)` | `bg-tint-selected` | Fundo da linha de hoje |
-| `tint-fill` | `rgb(255 255 255 / .05)` | `bg-tint-fill` | Caixa de ícone, hover de segmento, card de hoje (mobile) |
-| `tint-strong` | `rgb(255 255 255 / .10)` | `bg-tint-strong` | Badge, hover de botão tint |
+| `tint-hover` | `rgb(255 255 255 / 0.03)` | `hover:bg-tint-hover` | Hover sutil em linhas do extrato |
+| `tint-selected` | `rgb(255 255 255 / 0.05)` | `bg-tint-selected` | Linha selecionada / fundo neutro suave |
+| `tint-strong` | `rgb(255 255 255 / 0.09)` | `bg-tint-strong` | Chips neutros e hover de controle compacto |
 
 **Linhas (bordas e divisores)**
 
 | Token | Valor | Classe | Uso |
 |---|---|---|---|
-| `line-faint` | `rgb(255 255 255 / .10)` | `border-line-faint` / `divide-line-faint` | Divisores entre linhas do extrato, borda de item, caixa de ícone |
-| `line` | `rgb(255 255 255 / .15)` | `border-line` | Painel secundário, barras de painel, header do app |
-| `line-strong` | `rgb(255 255 255 / .20)` | `border-line-strong` | Painel primário (extrato), controles, badges, hover de item |
-| `line-heavy` | `rgb(255 255 255 / .30)` | `border-line-heavy` | Reservado para foco de container / estados ativos fortes |
+| `line-faint` | `rgb(255 255 255 / 0.05)` | `border-line-faint` / `divide-line-faint` | Divisores internos de lista e grade do gráfico |
+| `line` | `rgb(255 255 255 / 0.08)` | `border-line` | Borda padrão de cards, cabeçalho, painéis e barras |
+| `line-strong` | `rgb(255 255 255 / 0.14)` | `border-line-strong` | Controles, botões secundários, inputs e cards elevados |
+| `line-heavy` | `rgb(255 255 255 / 0.26)` | `border-line-heavy` | Foco de campo e divisores de ênfase |
 
-**Texto**
+**Texto (contraste auditado WCAG AA em modo escuro)**
 
-| Token | Valor | Classe | Uso | Contraste em `surface` |
+| Token | Valor | Classe | Uso | Contraste em `surface` (`#111115`) |
 |---|---|---|---|---|
-| `fg` | `#FFFFFF` | `text-fg` | Valores principais, títulos, entradas, saldo realizado | ≈ 19.8:1 |
-| `fg-secondary` | `#F4F4F6` | `text-fg-secondary` | Texto padrão do body, datas passadas, saldo projetado | ≈ 18:1 |
-| `fg-tertiary` | `#D4D4D8` | `text-fg-tertiary` | Saídas, datas futuras, legendas de card | ≈ 13.4:1 |
-| `fg-muted` | `#A1A1AA` | `text-fg-muted` | Cabeçalho de colunas, segmentos inativos, toggles | ≈ 7.7:1 |
-| `fg-subtle` | `#71717A` | `text-fg-subtle` | Rótulos micro, dia da semana, metadados | ≈ 4.1:1 ⚠️ |
-| `fg-faint` | `#52525B` | `text-fg-faint` | Estado vazio (`// SEM MOVIMENTAÇÕES`) — **só decorativo** | ≈ 2.6:1 |
+| `fg` | `#F4F4F7` | `text-fg` | Títulos, saldo atual, valores em destaque, descrições principais | **17,4:1** |
+| `fg-secondary` | `#C8C8D2` | `text-fg-secondary` | Texto corrido, valores de saída comuns, saldo projetado | **11,4:1** |
+| `fg-muted` | `#9494A3` | `text-fg-muted` | Rótulos de KPI, datas de linha, legendas, eixos de gráfico | **6,3:1** |
+| `fg-subtle` | `#828293` | `text-fg-subtle` | Metadados auxiliares, traço de ausência (`—`), dias sem movimento | **5,0:1** (≥ 4,5:1 em `surface-elevated`) |
 
-**Ação**
+**Ação primária**
 
 | Token | Valor | Classe | Uso |
 |---|---|---|---|
-| `accent` | `#FFFFFF` | `bg-accent` / `border-accent` | Fundo de botão primário, indicador de hoje |
-| `accent-hover` | `#D4D4D8` | `hover:bg-accent-hover` | Hover do primário |
-| `on-accent` | `#050507` | `text-on-accent` | Texto/ícone sobre `accent` |
+| `accent` | `#F4F4F7` | `bg-accent` / `border-accent` | Botão primário (`Novo lançamento`, salvar) |
+| `accent-hover` | `#FFFFFF` | `hover:bg-accent-hover` | Hover do botão primário |
+| `on-accent` | `#08080A` | `text-on-accent` | Texto e ícone sobre `accent` (contraste 18,4:1) |
 
-**Utilitários:** `scroll-thumb` `#272733`, `scroll-thumb-hover` `#52525B`.
+**Semântica financeira (uso estritamente orientado a estado)**
 
-> **Regras de cor**
-> - Proibido `white`, `black`, `gray-*`, hex cru ou modificador de opacidade (`/15`) em componentes — use os tokens acima.
-> - Proibido qualquer matiz. Entrada vs. saída se distingue por **sinal, peso e luminosidade** (§4.6), nunca por verde/vermelho.
+| Papel | Texto / Traço | Fundo sutil | Borda | Uso |
+|---|---|---|---|---|
+| **Positivo** | `positive` `#34D399` (10,4:1) | `positive-dim` `rgb(52 211 153 / 0.12)` | `positive-border` `rgb(52 211 153 / 0.30)` | Entradas (`+ R$`), fluxo saudável, gasto seguro disponível, curva futura saudável |
+| **Atenção** | `warning` `#F59E0B` (8,8:1) | `warning-dim` `rgb(245 158 11 / 0.12)` | `warning-border` `rgb(245 158 11 / 0.30)` | Contas vencendo em ≤ 3 dias, menor saldo projetado, aproximação da meta |
+| **Risco / Erro** | `danger` `#F87171` (6,8:1) | `danger-dim` `rgb(248 113 113 / 0.12)` | `danger-border` `rgb(248 113 113 / 0.30)` | Saldo negativo projetado, estouro do limite diário, validação de formulário, exclusão |
 
-### 2.3 Tipografia
+> **Regra de cor:** nunca use cor como único indicador. Entradas e saídas sempre combinam **sinal (`+` / `-`) + ícone direcional + cor**; selos de saúde sempre combinam **texto explícito + ponto/ícone + cor**.
 
-| Token | Valor |
-|---|---|
-| `font-mono` (**padrão do body**) | `"JetBrains Mono", ui-monospace, monospace` — pesos carregados: 400, 500, 700 |
-| `font-sans` (reservado) | `"Inter", ui-sans-serif, system-ui` — só para textos longos de prosa (hoje: nenhum) |
+### 2.3 Tipografia híbrida
 
-**Escala (únicos tamanhos permitidos)**
+| Token | Família | Pesos carregados | Uso exclusivo |
+|---|---|---|---|
+| `font-sans` (**padrão do `body`**) | `"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif` | 400, 500, 600, 700, 800 | Títulos, descrições, botões, abas, rótulos, mensagens, modais |
+| `font-mono` | `"JetBrains Mono", ui-monospace, SFMono-Regular, monospace` | 400, 500, 600, 700 | Valores monetários, datas, percentuais, eixos de gráfico, seletor `30D/90D/12M` |
+
+**Escala tipográfica**
 
 | Classe | Tamanho / altura de linha | Uso |
 |---|---|---|
-| `text-micro` | 10px / 14px | Rótulos micro, dia da semana, badges, metadados, deltas no mobile |
-| `text-label` | 11px / 16px | Cabeçalho de colunas, texto de barras de painel, toggles |
-| `text-xs` | 12px / 16px | **Base da UI**: linhas do extrato, botões, itens |
-| `text-sm` | 14px / 20px | Ênfase: data e saldo de hoje, saldo na faixa de insights, marca |
-| `text-xl` | 20px / 28px | Valor de bloco de métrica |
-| `text-2xl` | 24px / 32px | Métrica principal (saldo) no painel de insights |
-| `text-3xl` | 30px / 36px | Saldo hero no mobile |
+| `text-micro` | `11px` / `15px` | Badges compactos, rótulos de eixo de gráfico, legenda de barra inferior mobile |
+| `text-xs` | `12px` / `16px` | Metadados, cabeçalhos de coluna, rótulos de KPI, datas auxiliares |
+| `text-sm` | `14px` / `20px` | **Base operacional** (botões, linhas de extrato, próximas contas, categorias) |
+| `text-base` | `16px` / `24px` | **Base de leitura e inputs** (evita zoom automático no iOS em formulários) |
+| `text-lg` | `18px` / `26px` | Títulos de modal e cabeçalhos de seção |
+| `text-2xl` | `24px` / `32px` | Saldo mobile / KPIs secundários de destaque |
+| `text-3xl` | `30px` / `36px` | Saldo principal e Gasto Seguro Hoje (Hero desktop) |
 
-**Pesos:** `font-normal` (400), `font-medium` (500), `font-bold` (700). **Proibido `font-extrabold`/`font-black`** — a fonte só tem até 700.
-
-**Caixa e espaçamento entre letras**
-
-| Contexto | Regra |
-|---|---|
-| Rótulos, cabeçalhos, botões, badges, títulos de barra | `uppercase` |
-| Descrição de transação, legendas de card | Caixa normal (como digitado) |
-| Rótulos micro, cabeçalho de colunas, botão primário | `tracking-wider` (0.05em) |
-| Título de barra de painel, rótulo de bloco de métrica | `tracking-widest` (0.1em) |
-| Marca (wordmark) | `tracking-tight` |
-| **Todo número** | `tabular-nums` |
+**Regras de caixa e números:**
+- **Sentence case** por padrão em toda a interface (`"Novo lançamento"`, `"Extrato diário"`, `"Próximas contas"`).
+- `uppercase` restrito apenas a cabeçalhos de coluna de tabela (`11px`, `tracking-wider`) e siglas curtas (`OB`, `30D`, `90D`, `12M`).
+- Todo valor monetário, percentual e data usa `font-mono tabular-nums` e `whitespace-nowrap`.
 
 ### 2.4 Espaçamento
 
-Base de 4px (`--spacing: 0.25rem`, padrão do Tailwind) com meio-passos de 2px. **Valores permitidos:** `0.5 · 1 · 1.5 · 2 · 2.5 · 3 · 4 · 5 · 6` (2–24px). Nada de valores arbitrários (`p-[13px]`).
+Grade de **4px** (`0.25rem`). Valores permitidos: `1 · 1.5 · 2 · 2.5 · 3 · 4 · 5 · 6 · 8` (`4px`–`32px`). Proibido valores arbitrários.
 
 | Papel | Valor | Classe |
 |---|---|---|
-| Margem da página — desktop | 24px | `p-6` |
-| Margem da página — mobile | 16px | `p-4` |
-| Gap entre seções (toolbar → insights → extrato) — desktop | 16px | `gap-4` |
-| Gap entre seções — mobile | 12px | `gap-3` |
-| **Gutter do extrato** (alinhamento horizontal de tudo dentro do painel) | 24px | `px-6` (ou `border-l-4 pl-5 pr-6` nas linhas) |
-| Inset vertical de barra de painel | 10px | `py-2.5` |
-| Inset vertical de linha do extrato | 12px | `py-3` |
-| Inset de bloco de métrica | 24px × 16px | `px-6 py-4` |
-| Inset de gaveta de detalhes | 24px × 16px | `px-6 py-4` |
-| Inset de card / item de transação | 12px | `p-3` |
-| Inset de card de saldo (mobile) | 16px | `p-4` |
-| Gap: ícone/marcador ↔ texto, grupo de botões | 8px | `gap-2` |
-| Gap: caixa de ícone ↔ bloco de texto, logo ↔ wordmark | 12px | `gap-3` |
-| Gap: grupos da toolbar | 16px | `gap-4` |
-| Separação entre stats inline | 24px | `gap-6` + `border-l border-line pl-6` |
-| Empilhamento: rótulo → valor → meta | 4px | `mt-1` |
-| Empilhamento: itens de transação | 8px | `gap-2` |
-| Empilhamento: cards de dia (mobile) | 6px | `gap-1.5` |
+| Container máximo (desktop) | `1280px` | `max-w-7xl mx-auto` |
+| Margem lateral — desktop / mobile | `24px` / `16px` | `px-6` / `px-4` |
+| Gap entre blocos principais — desktop / mobile | `16px` / `12px` | `gap-4` / `gap-3` |
+| Padding interno de cards — desktop / mobile | `20px` / `16px` | `p-5` / `p-4` |
+| Padding de cabeçalho/rodapé de painel | `12px 20px` | `px-5 py-3` |
+| Padding de linha do extrato | `12px 20px` | `px-5 py-3` |
+| Gap ícone ↔ texto / grupo de botões | `8px` | `gap-2` |
+| Área mínima de toque (mobile) | `44px × 44px` | `min-h-11 min-w-11` |
 
-### 2.5 Fundo da página (Studio Titanium)
+### 2.5 Micro-raios, bordas e profundidade
 
-Único gradiente do sistema. Aplicado **só no `body`**:
-
-```css
-background-color: #050507;
-background-image:
-  radial-gradient(ellipse 80% 60% at 50% -15%, rgb(255 255 255 / 0.08) 0%, transparent 75%),
-  linear-gradient(180deg, #09090E 0%, #050507 60%, #030305 100%);
-background-attachment: fixed;
-```
-
-### 2.6 Bordas, dimensões e camadas
-
-**Larguras de borda:** `1px` (padrão, sempre) · `2px` (reservado: foco de container) · `4px` (indicador de hoje, só à esquerda).
-**Raio:** `0` em tudo. **Sombra:** nenhuma.
-
-| Elemento | Dimensão | Classe |
-|---|---|---|
-| Marcador quadrado — sm / md | 6px / 8px | `size-1.5` / `size-2` |
-| Ícone — sm / md | 14px / 16px | `size-3.5` / `size-4` |
-| Caixa de ícone | 28px | `size-7` |
-| Logomarca — desktop / mobile | 28px / 24px | `size-7` / `size-6` |
-| Container máximo | 1280px | `max-w-7xl` |
-| Viewport do extrato | máx. 640px | `max-h-[640px]` |
-| Scrollbar | 4px, quadrado | §9.2 |
-| Cursor — repouso / hover | 18px / 30px | §9.1 |
-
-### 2.6.1 Sombras e Profundidade Brutalista
-
-O sistema rejeita categoricamente sombras difusas, desfoques gaussianos (`blur`), ambient glows e simulação de iluminação natural.
-
-| Token | Propriedade | Classe Utilitária | Uso |
+| Token | Valor | Classe | Uso |
 |---|---|---|---|
-| `brutal-step` | `3px 3px 0px #FFFFFF` | `shadow-brutal-step` | **Exclusivo para elementos flutuantes / suspensos** (ex.: painel de insights sticky mobile). Cria uma extrusão geométrica sólida de alto contraste em 90°. |
-| Padrão | `none` | `shadow-none` | Todos os demais cartões, tabelas e contêineres planos. |
+| `radius-xs` | `2px` | `rounded-xs` | Indicador quadrado de seção / segmentos finos |
+| `radius-sm` | `4px` | `rounded-sm` | Badges, pills de status, barras de progresso e gráfico, item do segmented control |
+| `radius-md` | `6px` | `rounded-md` | Botões, inputs, selects, container do segmented control, itens de transação |
+| `radius-lg` | `8px` | `rounded-lg` | Cards, painéis, extrato, modais, tooltips |
+| `radius-full` | `9999px` | `rounded-full` | Exclusivo para pontos de status (`7px`) |
 
-| Camada (z-index) | Valor |
+**Sombras:**
+- Cards e painéis em fluxo normal: **`shadow-none`** (hierarquia por cor de superfície e borda).
+- Camadas sobrepostas (modais, tooltips e toasts): `shadow-overlay` (`0 20px 48px rgb(0 0 0 / 0.55)`).
+- Removida permanentemente a sombra `shadow-brutal-step` da v1.
+
+**Camadas (`z-index`):**
+- Cabeçalho de colunas fixo do extrato: `z-10`
+- Header da aplicação / barra inferior mobile: `z-30`
+- Tooltip de gráfico: `z-40`
+- Modal (`<dialog>` nativo): `top-layer` nativo do navegador
+- Toast de feedback: `z-50`
+
+### 2.6 Movimento
+
+| Contexto | Duração / curva | Propriedades permitidas |
+|---|---|---|
+| Hover / seleção / toggle | `150ms ease-out` | `background-color`, `border-color`, `color`, `opacity` |
+| Abertura de modal / toast | `180ms ease-out` (saída `120ms ease-in`) | `opacity`, `transform` |
+| Preenchimento de barra | `240ms ease-out` | `transform` (`scaleX`) ou largura controlada |
+| `prefers-reduced-motion: reduce` | `0ms` | Desliga transições e animações não essenciais |
+
+### 2.7 Breakpoints
+
+| Faixa | Layout |
 |---|---|
-| Linha de hoje (sobre divisores) | `z-10` |
-| Cabeçalho de colunas fixo | `z-20` |
-| Painel flutuante sticky mobile | `z-30` |
-| Header do app (sticky) | `z-50` |
-| Cursor | `9999` |
+| `< 768px` (375px–767px) | **Mobile dedicado:** barra superior com seletor `30D/90D/12M`, conteúdo em abas (`Início`, `Extrato`, `Fixas`), barra inferior fixa com ação primária única `+`. |
+| `768px–1023px` | **Tablet:** header compacto, Hero em 2 colunas, Projeção acima de Próximas Contas + Categorias em 2 colunas, Extrato abaixo. |
+| `≥ 1024px` (1024px–1440px+) | **Desktop completo:** Hero em 2 colunas, grade 2 colunas (`1.65fr / 1fr`) com Curva de Projeção + coluna lateral (Próximas contas e Principais saídas), e Extrato Diário Inteligente abaixo. |
 
-### 2.7 Movimento
+### 2.8 Iconografia
 
-| Regra | Valor |
+- Biblioteca única: **Lucide** (`lucide-angular`), traço consistente `stroke-width="2"` (e `2.25` dentro do botão primário `+`), `stroke-linecap="round"`, `stroke-linejoin="round"`.
+- Ícones funcionais inline sempre usam o contrato `.od-icon` (`inline-size: var(--od-icon-size, 1em); block-size: var(--od-icon-size, 1em); flex: none;`) sem estilização global de `svg` (SVGs de gráfico mantêm `viewBox` e dimensões próprias).
+- Proibido usar emojis como ícones funcionais.
+
+| Significado | Ícone Lucide |
 |---|---|
-| Transição permitida | **só `transition-colors`** (150ms, ease padrão do Tailwind). Proibido `transition-all`. |
-| Proibido | scale, bounce, slide, fade de conteúdo, animação de altura |
-| Expandir/recolher (insights, dia) | Instantâneo (mostrar/ocultar) |
-| Cursor | tamanho 150ms, opacidade 200ms |
-| `prefers-reduced-motion: reduce` | desligar todas as transições |
-
-### 2.8 Breakpoints
-
-| Breakpoint | Efeito |
-|---|---|
-| `< md` (768px) | **Layout mobile** (§8.2): extrato vira lista de cards; barra de ação inferior |
-| `sm` (640px) | Faixa de insights exibe ENTRADAS e SAÍDAS |
-| `md` (768px) | Layout desktop; blocos de métrica em 4 colunas com `divide-x` |
-| `lg` (1024px) | Faixa de insights exibe STATUS |
-
-### 2.9 Iconografia
-
-- Biblioteca: **Lucide** (`lucide-angular`). Traço padrão 2; **2.5 dentro do botão primário**.
-- Cor sempre herdada (`currentColor`). Tamanhos: `size-3.5` (dentro de caixa de ícone) ou `size-4` (em botões).
-- Conjunto semântico fixo:
-
-| Significado | Ícone |
-|---|---|
-| Entrada (INCOME) | `arrow-down-left` |
-| Saída (EXPENSE) | `arrow-up-right` |
-| Criar / incluir | `plus` |
-
-Ícone de transação representa **direção**, não categoria (o backend não fornece ícone de categoria).
+| Entrada | `arrow-down-left` |
+| Saída | `arrow-up-right` |
+| Novo lançamento | `plus` |
+| Recorrências / Fixas | `repeat` |
+| Filtro ativo | `check` / `filter` |
+| Busca | `search` |
+| Calendário / Hoje | `calendar` |
+| Meta / Escudo | `shield-check` / `target` |
+| Alerta / Atenção | `alert-triangle` |
+| Excluir | `trash-2` |
+| Fechar | `x` |
+| Expandir linha | `chevron-down` |
 
 ---
 
-## 3. Implementação dos tokens (Tailwind v4)
+## 3. Implementação dos tokens (Tailwind CSS v4)
 
-O Tailwind v4 lê tokens do **CSS** (`@theme`), não do `tailwind.config.ts` (esse arquivo é ignorado no v4 e deve ser removido). Conteúdo canônico de `src/styles.css`:
+Conteúdo canônico de `tokens.css` e `styles.css`:
 
 ```css
-@import "tailwindcss";
-
+/* tokens.css */
 @theme {
-  /* Reset: só os tokens do projeto existem. Impede bg-blue-*, rounded-lg, shadow-* etc. */
   --color-*: initial;
   --radius-*: initial;
   --shadow-*: initial;
-  --inset-shadow-*: initial;
-  --drop-shadow-*: initial;
+
+  --color-transparent: transparent;
+  --color-current: currentColor;
 
   /* Tipografia */
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --text-micro: 0.625rem;
-  --text-micro--line-height: 0.875rem;
-  --text-label: 0.6875rem;
-  --text-label--line-height: 1rem;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 0.9375rem;
 
-  /* Superfícies */
-  --color-canvas: #050507;
-  --color-surface: #0A0A0E;
-  --color-surface-sunken: #050507;
-  --color-surface-hover: #16161D;
+  /* Micro-raios (4–8px) */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-full: 9999px;
 
-  /* Tints */
+  /* Superfícies Obsidian */
+  --color-canvas: #08080A;
+  --color-surface-sunken: #0B0B0E;
+  --color-surface: #111115;
+  --color-surface-elevated: #191920;
+
+  /* Tints neutros */
   --color-tint-hover: rgb(255 255 255 / 0.03);
-  --color-tint-selected: rgb(255 255 255 / 0.04);
-  --color-tint-fill: rgb(255 255 255 / 0.05);
-  --color-tint-strong: rgb(255 255 255 / 0.10);
+  --color-tint-selected: rgb(255 255 255 / 0.05);
+  --color-tint-strong: rgb(255 255 255 / 0.09);
 
   /* Linhas */
-  --color-line-faint: rgb(255 255 255 / 0.10);
-  --color-line: rgb(255 255 255 / 0.15);
-  --color-line-strong: rgb(255 255 255 / 0.20);
-  --color-line-heavy: rgb(255 255 255 / 0.30);
+  --color-line-faint: rgb(255 255 255 / 0.05);
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-strong: rgb(255 255 255 / 0.14);
+  --color-line-heavy: rgb(255 255 255 / 0.26);
 
   /* Texto */
-  --color-fg: #FFFFFF;
-  --color-fg-secondary: #F4F4F6;
-  --color-fg-tertiary: #D4D4D8;
-  --color-fg-muted: #A1A1AA;
-  --color-fg-subtle: #71717A;
-  --color-fg-faint: #52525B;
+  --color-fg: #F4F4F7;
+  --color-fg-secondary: #C8C8D2;
+  --color-fg-muted: #9494A3;
+  --color-fg-subtle: #828293;
 
-  /* Ação */
-  --color-accent: #FFFFFF;
-  --color-accent-hover: #D4D4D8;
-  --color-on-accent: #050507;
+  /* Ação primária */
+  --color-accent: #F4F4F7;
+  --color-accent-hover: #FFFFFF;
+  --color-on-accent: #08080A;
+
+  /* Semântica financeira */
+  --color-positive: #34D399;
+  --color-positive-strong: #10B981;
+  --color-positive-dim: rgb(52 211 153 / 0.12);
+  --color-positive-border: rgb(52 211 153 / 0.30);
+
+  --color-warning: #F59E0B;
+  --color-warning-dim: rgb(245 158 11 / 0.12);
+  --color-warning-border: rgb(245 158 11 / 0.30);
+
+  --color-danger: #F87171;
+  --color-danger-strong: #EF4444;
+  --color-danger-dim: rgb(248 113 113 / 0.12);
+  --color-danger-border: rgb(248 113 113 / 0.30);
 
   /* Utilitários */
-  --color-scroll-thumb: #272733;
-  --color-scroll-thumb-hover: #52525B;
-}
-
-@layer base {
-  html { color-scheme: dark; }
-
-  body {
-    @apply min-h-dvh bg-canvas font-mono text-xs text-fg-secondary antialiased;
-    background-image:
-      radial-gradient(ellipse 80% 60% at 50% -15%, rgb(255 255 255 / 0.08) 0%, transparent 75%),
-      linear-gradient(180deg, #09090E 0%, #050507 60%, #030305 100%);
-    background-attachment: fixed;
-  }
-
-  ::selection { background: var(--color-accent); color: var(--color-on-accent); }
-
-  ::-webkit-scrollbar { width: 4px; height: 4px; }
-  ::-webkit-scrollbar-track { background: var(--color-canvas); }
-  ::-webkit-scrollbar-thumb { background: var(--color-scroll-thumb); }
-  ::-webkit-scrollbar-thumb:hover { background: var(--color-scroll-thumb-hover); }
-
-  @media (pointer: fine) {
-    *, *::before, *::after { cursor: none !important; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition: none !important; }
-  }
+  --color-scroll-thumb: #23232D;
+  --color-scroll-thumb-hover: #3B3B4B;
+  --shadow-overlay: 0 20px 48px rgb(0 0 0 / 0.55);
 }
 ```
 
-**Fontes** (em `src/index.html`): carregar só os pesos usados.
+**Fontes em `src/index.html`:**
 
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 ```
-
-> `border` sozinho no v4 usa `currentColor`. **Sempre** combine `border` com um token `border-line-*`.
 
 ---
 
 ## 4. Primitivos (nível 1)
 
-Elementos indivisíveis. Não contêm outros componentes.
+### 4.1 `ob-dot` — ponto de status
+- `inline-block size-2 shrink-0 rounded-full` + cor semântica (`bg-positive`, `bg-warning`, `bg-danger`, `bg-fg-muted`).
 
-### 4.1 `ob-marker` — marcador quadrado
+### 4.2 `ob-icon-box` — caixa de ícone direcional
+- Base: `flex size-8 shrink-0 items-center justify-center rounded-md border transition-colors`
+- **Entrada (`INCOME`):** `border-positive-border bg-positive-dim text-positive` (`arrow-down-left`).
+- **Saída (`EXPENSE`):** `border-line-strong bg-surface-elevated text-fg-secondary` (`arrow-up-right`).
 
-Indicador de status/seção. **Sempre quadrado.**
+### 4.3 `ob-badge` — selo de estado ou tipo
+- Base: `inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-micro font-semibold whitespace-nowrap`
+- Variantes:
+  - `positive`: `border-positive-border bg-positive-dim text-positive` (*Fluxo saudável*, *Meta protegida*)
+  - `warning`: `border-warning-border bg-warning-dim text-warning` (*Vence logo*, *Recorrente*, *Atenção*)
+  - `danger`: `border-danger-border bg-danger-dim text-danger` (*Saldo negativo*, *Acima do limite*)
+  - `neutral`: `border-line-strong bg-tint-strong text-fg-secondary` (*Fatura*, *Meta R$ 5k ativa*)
 
-| Variante | Classes |
-|---|---|
-| sm (botões, stats, rodapé) | `inline-block size-1.5 shrink-0 bg-fg` |
-| md (título de barra de painel) | `inline-block size-2 shrink-0 bg-fg` |
-| neutro (status secundário) | trocar `bg-fg` por `bg-fg-muted` |
-
-### 4.2 `ob-icon-box` — caixa de ícone
-
-```
-flex size-7 shrink-0 items-center justify-center border transition-colors
-```
-- **EXPENSE (saída):** `border-line-faint bg-tint-fill`, ícone interno `size-3.5 text-fg-muted` com traço 2.
-- **INCOME (entrada):** Alto contraste invertido: `border-accent bg-accent`, ícone interno `size-3.5 text-on-accent` com traço 2.5 (`strokeWidth="2.5"`).
-
-### 4.3 `ob-badge` — etiqueta de tipo
-
-```
-inline-flex items-center border border-line-strong bg-tint-strong px-1.5 py-0.5 text-micro font-bold uppercase text-fg
-```
-Valores atuais: `FATURA`, `RECORRENTE`. No máximo 1 badge por linha.
-
-### 4.4 Rótulos
-
-| Variante | Classes | Uso |
-|---|---|---|
-| `micro` | `text-micro uppercase tracking-wider text-fg-subtle` | Rótulo de stat, meta, dia da semana, seções no mobile |
-| `micro-wide` | `text-micro uppercase tracking-widest text-fg-subtle` | Rótulo de bloco de métrica |
-| `label` | `text-label uppercase tracking-wider text-fg-muted` | Cabeçalho de colunas |
-| `bar-title` | `text-xs font-bold uppercase tracking-widest text-fg` | Título de barra de painel |
-| `bar-meta` | `text-label uppercase text-fg-subtle` | Metadado à direita de barra |
-
-### 4.5 `ob-date` — data
-
-- Estrutura: **dia da semana → data**, sempre nessa ordem, separados por `gap-2`.
-- Dia da semana: 3 letras, maiúsculas, sem ponto (`SEG TER QUA QUI SEX SÁB DOM`) → `text-fg-subtle`.
-
-| Estado temporal | Classes da data |
-|---|---|
-| Passado | `text-fg-secondary` |
-| **Hoje** | `text-sm font-bold text-fg` |
-| Futuro (projetado) | `text-fg-tertiary` |
-
-**Formatos:**
-
-| Contexto | Formato | Exemplo |
-|---|---|---|
-| Célula / card | `DD/MM/YYYY` | `18/10/2026` |
-| Card compacto (mobile) | `DD/MM` | `18/10` |
-| Metadado técnico em barras/gavetas | `DD.MM.YYYY` | `18.10.2026` |
-| Intervalo | `DD/MM/YYYY ➔ DD/MM/YYYY` | `18/10/2026 ➔ 18/10/2027` |
-
-> `formatDate(d, 'EEE', 'pt-BR')` devolve `sáb.`. Normalize: maiúsculas, sem ponto.
-
-### 4.6 `ob-money` — valor monetário
-
-Formato pt-BR: `R$ 15.630,71`. Sinal separado por espaço: `+ R$ 850,00` / `- R$ 64,49`. Ausência de valor: `—` (travessão).
+### 4.4 `ob-money` — valor monetário
+- Formato `pt-BR`: `R$ 15.630,71`. Sinal separado por espaço: `+ R$ 850,00` / `- R$ 64,49`. Sem valor: `—`.
+- Sempre `font-mono tabular-nums whitespace-nowrap`.
 
 | Variante | Prefixo | Classes |
 |---|---|---|
-| `balance` — realizado (≤ hoje) | — | `font-bold text-fg tabular-nums` |
-| `balance` — projetado (> hoje) | — | `font-bold text-fg-secondary tabular-nums` |
-| `income` | `+ ` | `font-bold text-fg tabular-nums` |
-| `expense` | `- ` | `font-medium text-fg-tertiary tabular-nums` |
+| `balance` (realizado) | — | `font-bold text-fg` |
+| `balance` (projetado) | — | `font-semibold text-fg-secondary` |
+| `balance-danger` (< 0) | `- ` | `font-bold text-danger` |
+| `income` | `+ ` | `font-semibold text-positive` |
+| `expense` | `- ` | `font-medium text-fg-secondary` |
 | `empty` | `—` | `text-fg-subtle` |
-| `negative-balance` *(proposta, §10)* | `- ` | `bg-accent px-1 font-bold text-on-accent tabular-nums` |
 
-O tamanho é herdado do contexto. Angular: `registerLocaleData(localePt)`, `LOCALE_ID = 'pt-BR'`, `DEFAULT_CURRENCY_CODE = 'BRL'`. (O código atual usa `currency: 'BRL'` com locale padrão `en-US`, que gera `R$15,630.71` — errado.)
+### 4.5 `ob-date` — data
+- Sempre em `font-mono tabular-nums whitespace-nowrap`.
+- Formatos: `Qui · 16/10` (linha desktop), `Hoje · 18/10` (em `text-fg font-bold`), `18 out 2026` (cabeçalho de KPI), `DD/MM/YYYY` (formulário e modal).
 
-### 4.7 `ob-button` — botão
+### 4.6 `ob-button` — botão
 
-Separado em **base + variante (cor) + tamanho (padding/texto)**. Nunca misture paddings de dois tamanhos.
-
-**Base (sempre):**
+**Base:**
 ```
-inline-flex items-center justify-center gap-2 border uppercase transition-colors
+inline-flex items-center justify-center gap-2 rounded-md border font-semibold whitespace-nowrap
+cursor-pointer transition-colors duration-150
 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg
 disabled:pointer-events-none disabled:opacity-40
 ```
 
 **Variantes:**
-
-| Variante | Classes | Uso |
-|---|---|---|
-| `primary` | `border-accent bg-accent font-bold tracking-wider text-on-accent hover:border-accent-hover hover:bg-accent-hover` | Ação principal da região |
-| `secondary` | `border-line-strong bg-surface font-medium text-fg hover:bg-surface-hover` | Ações de navegação (IR PARA HOJE) |
-| `ghost` | `border-line bg-surface-sunken text-fg-muted hover:text-fg` | Toggles com colchetes |
-| `tint` | `border-line-strong bg-tint-fill font-bold text-fg hover:bg-tint-strong` | Ações compactas (mobile) |
+- `primary`: `border-accent bg-accent text-on-accent hover:border-accent-hover hover:bg-accent-hover` (máx. 1 por região)
+- `secondary`: `border-line-strong bg-surface-elevated text-fg hover:border-line-heavy hover:bg-tint-strong`
+- `ghost`: `border-line bg-surface text-fg-secondary hover:border-line-strong hover:text-fg hover:bg-surface-elevated`
+- `danger`: `border-danger-border bg-danger-dim text-danger hover:bg-danger-strong hover:text-on-accent`
 
 **Tamanhos:**
+- `sm`: `h-8 px-3 text-xs`
+- `md`: `h-9 px-3.5 text-sm`
+- `lg`: `h-11 px-4 text-sm` (padrão mobile para garantir alvo ≥ 44px)
 
-| Tamanho | Classes | Uso |
-|---|---|---|
-| `xs` | `px-2.5 py-0.5 text-label` | Toggle `[ + INSIGHTS ]` |
-| `sm` | `px-4 py-1.5 text-xs` | Ações compactas |
-| `md` (padrão) | `px-4 py-2 text-xs` | Toolbar |
-| `lg` | `px-4 py-2.5 text-xs` | CTA de bloco |
-| `block` (modificador) | `w-full` | Combine com `lg` |
-
-**Regras de conteúdo:**
-- Com ícone: `ícone + TEXTO` (`[plus] NOVA TRANSAÇÃO`). **Nunca** repita `+` no texto quando há ícone.
-- Ações só de texto usam colchetes: `[ + INSIGHTS ]`, `[ - RECOLHER ]`.
-- **No máximo 1 `primary` por região** (toolbar, gaveta do dia, barra inferior mobile).
+### 4.7 `ob-field` — campo de formulário
+- Rótulo sempre visível acima do campo (`text-xs font-semibold text-fg-secondary mb-1.5 block`). Nunca usar `placeholder` como substituto de rótulo.
+- Input/Select: `w-full rounded-md border border-line-strong bg-surface-sunken px-3 py-2.5 text-base text-fg placeholder:text-fg-subtle focus:border-line-heavy focus:outline-none`.
+- Erro: borda `border-danger` + mensagem explicativa logo abaixo (`mt-1.5 text-xs text-danger`).
 
 ---
 
 ## 5. Componentes (nível 2)
 
-### 5.1 `ob-segmented-control` — seletor de período
-
-```
-container: inline-flex border border-line-strong bg-surface-sunken
-item:      px-4 py-1.5 text-xs border-r border-line-strong last:border-r-0 transition-colors
-ativo:     bg-accent font-bold text-on-accent
-inativo:   text-fg-muted hover:bg-tint-fill hover:text-fg
-```
-Rótulos: `30D` `90D` `12M`. ARIA: `role="radiogroup"` + `role="radio"` / `aria-checked`.
-
-### 5.2 `ob-stat` — estatística inline (faixa de insights)
-
-```
-flex items-center gap-2
-  [ob-marker sm]              (só no primeiro stat)
-  [rótulo micro]  "SALDO ATUAL:"   (com dois-pontos)
-  [ob-money]      text-xs; primeiro stat: text-sm
-```
-Stats subsequentes: `border-l border-line pl-6`.
-
-### 5.3 `ob-metric-block` — bloco de métrica (insights expandido)
-
-```
-px-6 py-4
-  [rótulo micro-wide]
-  [ob-money]  mt-1 text-xl   (métrica principal: text-2xl)
-  [meta]      mt-1 text-micro uppercase text-fg-subtle   (meta de alerta: text-fg-muted)
-```
-
-### 5.4 `ob-panel` — container
-
-| Variante | Classes | Uso |
-|---|---|---|
-| `primary` | `border border-line-strong bg-surface` | Extrato |
-| `secondary` | `border border-line bg-surface` | Painel de insights |
-
-### 5.5 `ob-panel-bar` — barra de cabeçalho/rodapé de painel
-
-```
-flex items-center justify-between gap-4 bg-surface-sunken px-6 py-2.5
-  topo:   + border-b border-line
-  rodapé: + border-t border-line
-esquerda: flex items-center gap-2 → [ob-marker md + bar-title]   (rodapé: marker sm + bar-meta)
-direita:  [bar-meta]
-```
-
-### 5.6 `ob-ledger-row` — linha do extrato (desktop)
-
-**Grid de 5 colunas (12 trilhas):**
-
-| Coluna | Trilhas | Alinhamento | Conteúdo |
-|---|---|---|---|
-| DATA | `col-span-2` | esquerda | `ob-date` |
-| LANÇAMENTOS | `col-span-4` | esquerda | Regra de resumo (abaixo) |
-| ENTRADAS | `col-span-2` | direita | `ob-money income` ou `empty` |
-| SAÍDAS | `col-span-2` | direita | `ob-money expense` ou `empty` |
-| SALDO | `col-span-2` | direita | `ob-money balance` |
-
-**Classes:**
-```
-padrão: grid grid-cols-12 items-center border-l-4 border-l-transparent py-3 pl-5 pr-6 text-xs
-        cursor-pointer transition-colors hover:bg-tint-hover
-hoje:   substituir border-l-transparent por border-l-accent e adicionar bg-tint-selected relative z-10
-```
-(`border-l-4` + `pl-5` = 24px → alinhado com o gutter do extrato.)
-
-**Regra de resumo — coluna LANÇAMENTOS** (nunca repetir valores aqui):
-
-| Nº de transações | Conteúdo | Classes |
-|---|---|---|
-| 0 | `// SEM MOVIMENTAÇÕES` | `text-fg-faint` |
-| 1 | `[ob-badge?] Descrição` | `truncate text-fg-tertiary` (`gap-2`) |
-| ≥ 2 | `[ob-marker sm] N LANÇAMENTOS` | `uppercase text-fg-tertiary` |
-
-**Hoje:** identificado **só** pela borda esquerda de 4px + tint + peso da data. **Proibido** badge/texto "HOJE" ou "(SÁB)" entre parênteses.
-
-**Comportamento:** clique alterna a gaveta do dia (§6.5). **Um dia aberto por vez** (acordeão). Semântica: `<button>`-like com `aria-expanded` e Enter/Espaço.
-
-### 5.7 `ob-transaction-item` — item de transação
-
-```
-flex items-center justify-between gap-3 border border-line-faint bg-surface p-3
-transition-colors hover:border-line-strong
-
-esquerda: flex items-center gap-3
-  [ob-icon-box]  (arrow-down-left | arrow-up-right)
-  div:
-    descrição: block text-xs font-bold   entrada → text-fg · saída → text-fg-secondary
-    categoria: text-micro uppercase text-fg-subtle   (só o nome; sem prefixo "Categoria:")
-direita: [ob-money income|expense] text-xs
-```
-Sem categoria → omitir a linha (não escrever "Sem categoria").
-
-### 5.8 `ob-day-card` — card de dia (mobile)
-
-```
-padrão: flex items-center justify-between border border-line-faint bg-surface p-3 text-xs
-hoje:   border-line-strong border-l-4 border-l-accent bg-tint-fill
-
-esquerda:
-  data: padrão text-micro text-fg-subtle · hoje text-xs font-bold text-fg   (formato DD/MM)
-  resumo: mesma regra da coluna LANÇAMENTOS, font-bold
-direita (text-right):
-  saldo: ob-money balance (hoje: text-sm)
-  delta: block text-micro — ob-money income|expense|empty
-```
+1. **`ob-segmented-control` (`30D` · `90D` · `12M` · `Mês`):** container `inline-flex rounded-md border border-line-strong bg-surface-sunken p-0.5`; item ativo `rounded-sm bg-surface-elevated text-fg font-semibold`; inativo `text-fg-muted hover:text-fg`. ARIA `role="radiogroup"` / `role="radio"`. No desktop (`≥ 768px`), fica acoplado à barra de ações do **Extrato diário** junto da tabela (e no mobile `< 768px` permanece acessível no cabeçalho superior). Quando **`Mês`** está ativo, exibe a barra contextual `ob-custom-period-bar` logo abaixo do seletor com navegação rápida de mês (`‹` / seletor de mês / `›`), resumo do intervalo (`DD/MM/YYYY → DD/MM/YYYY`) e botão **`Personalizar datas`** para definir qualquer data inicial e final (ex.: ciclo do salário `05/10 → 04/11`).
+2. **`ob-card`:** `rounded-lg border border-line bg-surface p-5` (mobile: `p-4`).
+3. **`ob-safe-bar`:** trilha `h-2 w-full overflow-hidden rounded-sm bg-surface-sunken border border-line-faint`; preenchimento colorido conforme percentual usado (`positive` ≤ 75%, `warning` 76–100%, `danger` > 100%).
+4. **`ob-projection-chart`:** `<svg viewBox>` dinâmico a partir do saldo diário calculado, exibindo:
+   - linha sólida (`#F4F4F7`) para dias passados até hoje;
+   - linha tracejada (`#34D399`, ou `#F59E0B`/`#F87171` se cair abaixo da meta/zero) para projeção futura;
+   - linha vertical marcada em **Hoje**;
+   - linha horizontal tracejada da **Meta de reserva**;
+   - destaque automático no ponto de **menor saldo** do horizonte;
+   - tooltip interativo por hover/foco no desktop e faixa dedicada de leitura por toque acima do gráfico no mobile (`≥ 280px` de altura, rótulos do eixo Y inline para aproveitar toda a largura do card e tipografia legível de `11.5–12px`).
+5. **`ob-upcoming-list`:** lista das próximas saídas futuras (até 4 visíveis), com contagem natural (*"Hoje"*, *"Amanhã"*, *"Em 2 dias"*), destaque âmbar para contas em ≤ 3 dias e acesso para abrir o painel de Recorrências.
+6. **`ob-category-bars`:** top categorias de saída no horizonte selecionado em barras horizontais proporcionais com percentual e total em `font-mono`.
+7. **`ob-ledger-row` (desktop):** grid de 5 colunas (`DATA`, `LANÇAMENTOS`, `ENTRADAS`, `SAÍDAS`, `SALDO`), borda esquerda de `3px` em `positive` na linha de Hoje, expansão em acordeão (1 dia aberto por vez) com lista vertical de transações e botão `+ Incluir neste dia`.
+8. **`ob-day-card` (mobile):** card compacto tocável com data, resumo, saldo acumulado e variação do dia; toque expande os detalhes inline.
+9. **`ob-modal`:** `<dialog>` nativo com `showModal()`, `rounded-lg border border-line-strong bg-surface shadow-overlay`, foco inicial no primeiro controle útil e retorno de foco ao gatilho no fechamento.
+10. **`ob-toast`:** notificação discreta no canto inferior direito (`positive`, `warning`, `danger` ou `neutral`) com barra de progresso e `role="status"`.
 
 ---
 
 ## 6. Padrões (nível 3)
 
-### 6.1 `ob-app-header`
-
-```
-sticky top-0 z-50 flex items-center justify-between border-b border-line bg-canvas px-6 py-3
-marca: flex items-center gap-3
-  logomarca: flex size-7 items-center justify-center bg-accent text-sm font-bold text-on-accent → "OB"
-  wordmark:  text-sm font-bold uppercase tracking-tight text-fg → "OPENBUDGET"
-direita: (a definir — usuário/sair, §10)
-```
-
-> O seletor `DESKTOP LEDGER / MOBILE VIEW`, o subtítulo `TECHNICAL BRUTALISM` e o badge `GEOMETRIA RETANGULAR` do protótipo são **ferramentas do protótipo**. Não implementar.
-
-### 6.2 `ob-toolbar`
-
-```
-flex items-center justify-between gap-4
-esquerda: ob-segmented-control
-direita:  flex items-center gap-2
-  ob-button secondary md → [ob-marker sm] IR PARA HOJE
-  ob-button primary md   → [plus size-4 stroke-2.5] NOVA TRANSAÇÃO
-```
-
-### 6.3 `ob-insights-panel`
-
-```
-ob-panel secondary
-├─ faixa (sempre visível) — <button aria-expanded aria-controls>
-│    flex w-full flex-wrap items-center justify-between gap-4 px-6 py-2.5
-│    cursor-pointer transition-colors hover:bg-tint-hover
-│    ├─ flex flex-wrap items-center gap-6
-│    │    ob-stat  SALDO ATUAL   (sempre)
-│    │    ob-stat  ENTRADAS      (hidden sm:flex)
-│    │    ob-stat  SAÍDAS        (hidden sm:flex)
-│    │    ob-stat  STATUS        (hidden lg:flex · marker neutro · text-label text-fg-muted)
-│    └─ rótulo visual com aparência de ob-button ghost xs: "[ + INSIGHTS ]" / "[ - RECOLHER ]"
-└─ área expandida (oculta por padrão)
-     border-t border-line bg-surface-sunken
-     grid grid-cols-1 divide-y divide-line md:grid-cols-4 md:divide-x md:divide-y-0
-       ob-metric-block × 4: SALDO HOJE (2xl) · ENTRADAS PREVISTAS · SAÍDAS PREVISTAS · MENOR SALDO PROJETADO
-```
-Estado inicial: **recolhido**. O toggle é só visual (a faixa inteira é o botão) — não aninhe dois elementos interativos.
-
-### 6.4 `ob-ledger` — extrato
-
-```
-ob-panel primary
-├─ ob-panel-bar (topo): [marker md] EXTRATO ··· 365D
-├─ cabeçalho de colunas:
-│    grid grid-cols-12 border-b border-line bg-surface-sunken px-6 py-2.5 + rótulo label
-│    DATA · LANÇAMENTOS · ENTRADAS (dir.) · SAÍDAS (dir.) · SALDO (dir.)
-├─ corpo rolável: max-h-[640px] overflow-y-auto divide-y divide-line-faint
-│    ob-ledger-row × N
-│    └─ ob-day-details (inline, logo abaixo da linha aberta)
-└─ ob-panel-bar (rodapé): [marker sm] SINCRONIZADO ··· 18/10/2026 ➔ 18/10/2027
-```
-**Comportamentos:**
-- Ao carregar, rolar até hoje e centralizar.
-- `IR PARA HOJE` rola até a linha de hoje (centralizada, rolagem suave).
-- Rolagem via `smooth-scrollbar` (já no projeto) com o estilo da §9.2.
-
-### 6.5 `ob-day-details` — gaveta do dia
-
-```
-border-y border-line bg-surface-sunken px-6 py-4
-├─ cabeçalho: mb-2 flex items-center justify-between border-b border-line-faint pb-2
-│     esquerda: text-label uppercase tracking-wider text-fg-subtle → "TRANSAÇÕES // 18.10.2026"
-│     direita:  text-micro uppercase text-fg-subtle → "2 ITENS"
-├─ lista: flex flex-col gap-2 → ob-transaction-item × N
-│     vazia: "// SEM MOVIMENTAÇÕES" text-fg-faint
-└─ CTA: mt-4 → ob-button primary lg block → [plus] INCLUIR NESTE DIA
-```
-- Itens **sempre em lista vertical** de largura total. Proibido lado a lado.
-- CTA **sempre abaixo da lista**, nunca no cabeçalho. Sem sombra/glow.
-
-### 6.6 Padrões mobile
-
-**`ob-mobile-topbar`**
-```
-flex items-center justify-between border-b border-line-strong bg-surface px-4 py-3
-marca: logomarca size-6 text-xs "OB" + wordmark text-xs
-direita: text-micro text-fg-muted → "12M"
-```
-
-**`ob-mobile-balance`**
-```
-border border-line-strong bg-surface p-4
-  rótulo micro: "SALDO TOTAL"
-  ob-money balance: mt-0.5 text-3xl
-  ações: mt-4 grid grid-cols-2 gap-2 border-t border-line pt-3
-    ob-button tint sm → [arrow-down-left] ENTRADA
-    ob-button tint sm → [arrow-up-right] SAÍDA
-```
-
-**`ob-mobile-day-list`**
-```
-flex flex-col gap-1.5 pt-2
-  rótulo micro: "PRÓXIMOS DIAS"
-  ob-day-card × N   (toque expande ob-day-details abaixo, igual ao desktop)
-```
-
-**`ob-mobile-action-bar`**
-```
-sticky bottom-0 border-t border-line-strong bg-canvas p-3
-  ob-button primary lg block → [plus] NOVA TRANSAÇÃO
-```
+- **`ob-app-header`:** barra superior fixa e limpa (`sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm`), contendo no desktop apenas a marca `OB OpenBudget` à esquerda e o identificador discreto da conta (`diego@openbudget.com` + `Sair`) à direita. No mobile (`< 768px`), mantém o seletor compacto `30D / 90D / 12M / Mês` à direita para ficar acessível em todas as abas.
+- **`ob-custom-period-bar` (condicional quando `Mês` está ativo):** aparece diretamente abaixo do seletor `Mês` — integrada dentro do painel `ob-ledger` no desktop (`px-5 py-2.5 border-b border-line bg-surface-sunken`) e logo abaixo do header no mobile (`rounded-lg border border-line-strong bg-surface px-4 py-3`, oculta na aba `Fixas`). Contém stepper de mês (`‹` · seletor de mês · `›`), badge tabular do intervalo ativo e botão **`Personalizar datas`** (abre `<dialog>` nativo com `Data inicial`, `Data final` e atalhos rápidos).
+- **`ob-overview-mini` (versão miniatura do resumo financeiro):** o bloco superior completo (`ob-decision-hero` + `ob-projection-section`) pode ser recolhido em 1 clique pelo botão **`Miniatura`** na barra discreta superior (`Resumo financeiro · <período>`), compactando o painel para uma **faixa horizontal única (`~76px` no desktop)** logo acima do extrato e ampliando a área útil de rolagem da tabela. A versão miniatura preserva os 4 sinais essenciais:
+  1. **Saldo atual** + selo de saúde + entradas/saídas compactas do período;
+  2. **Gasto seguro hoje** + mini barra de progresso + botão compacto de **Meta**;
+  3. **Sparkline SVG real da projeção** (passado sólido, futuro tracejado semântico, linha de Meta e ponto de menor saldo) clicável para expandir;
+  4. **Próxima conta a vencer** + categoria líder de saída (em larguras amplas) + botão **`Expandir`** para restaurar o resumo completo.
+  A preferência (`overviewCompact`) é salva em `localStorage`.
+- **`ob-decision-hero`:** grade de 2 colunas no desktop (`1.2fr / 1fr`) sempre visível no topo (ou resumida em `ob-overview-mini` quando o usuário ativa a versão miniatura):
+  - **Esquerda:** Saldo atual + selo dinâmico de saúde (*Fluxo saudável*, *Atenção na reserva* ou *Risco de saldo negativo*) + 3 indicadores inline (`Entradas`, `Saídas`, `Menor saldo`).
+  - **Direita:** **Gasto seguro hoje** (valor livre hoje / teto diário), controle rápido para ajustar a **Meta de reserva**, barra de consumo do dia e status da reserva.
+- **`ob-projection-section`:** grade `1.65fr / 1fr` (desktop) combinando `ob-projection-chart` à esquerda e coluna empilhada (`Próximas contas` + `Principais saídas`) à direita. Quando o período personalizado não contém Hoje (mês totalmente passado ou futuro), o gráfico omite o marcador vertical de Hoje e renderiza a curva contínua (sólida para passado, tracejada semântica para futuro).
+- **`ob-ledger`:** extrato diário inteligente com barra superior em dois níveis no desktop, reunindo todas as ações operacionais ao alcance direto da tabela:
+  - **Nível 1 (barra de ações da tabela):** título *Extrato diário* à esquerda e, à direita, seletor `30D / 90D / 12M / Mês`, `Ir para hoje`, `Recorrências` e CTA primário `+ Novo lançamento` (seguida pela barra contextual de mês quando `Mês` estiver selecionado);
+  - **Nível 2 (barra de busca e filtro):** busca rápida por descrição ou categoria à esquerda e toggle switch (`role="switch"`, `aria-checked`) com rótulo fixo **"Só dias com movimento"** à direita — ligado por padrão e **persistido em `localStorage`** (desligá-lo exibe todos os dias do período, sem trocar o texto do controle);
+  - rolagem suave até **Hoje** (se Hoje estiver fora de um mês personalizado, alterna para `30D` antes de focar Hoje);
+  - **carregamento progressivo automático (scroll infinito):** listas longas (ex.: `90D` ou `12M`) carregam em lotes contínuos sem botão manual de *"Mostrar mais"*; ao se aproximar do fim da lista (no contêiner rolável do desktop ou na rolagem da página no mobile), exibe o indicador discreto **`Carregando registros...`** (`role="status"`, `aria-live="polite"`) com spinner contido respeitando `prefers-reduced-motion`, anexando o próximo lote preservando a posição de rolagem;
+  - expansão inline por dia com **edição**, remoção de lançamento e inclusão rápida naquela data, **preservando a data ativa e a posição de rolagem** após qualquer salvamento, atualização ou recarregamento.
+- **`ob-recurrences-panel`:** gestão de lançamentos fixos/recorrentes (modal no desktop, aba **Fixas** no mobile) permitindo criar, pausar/reativar ou excluir recorrências com recálculo imediato da projeção.
 
 ---
 
@@ -678,226 +405,114 @@ sticky bottom-0 border-t border-line-strong bg-canvas p-3
 
 ```
 Tokens (§2–3)
-└─ Primitivos
-   ├─ ob-marker
-   ├─ ob-icon-box
-   ├─ ob-badge
-   ├─ rótulos (micro, micro-wide, label, bar-title, bar-meta)
-   ├─ ob-date
-   ├─ ob-money
-   └─ ob-button
-      └─ Componentes
-         ├─ ob-segmented-control   ← ob-button-like items
-         ├─ ob-stat                ← marker, rótulo, money
-         ├─ ob-metric-block        ← rótulo, money
-         ├─ ob-panel / ob-panel-bar← marker, rótulos
-         ├─ ob-ledger-row          ← date, badge, marker, money
-         ├─ ob-transaction-item    ← icon-box, money
-         └─ ob-day-card            ← date, money
-            └─ Padrões
-               ├─ ob-app-header
-               ├─ ob-toolbar            ← segmented, button
-               ├─ ob-insights-panel     ← panel, stat, metric-block
-               ├─ ob-ledger             ← panel, panel-bar, ledger-row, day-details
-               ├─ ob-day-details        ← transaction-item, button
-               └─ ob-mobile-*           ← day-card, button, money
-                  └─ Layouts (§8)
+└─ Primitivos (§4): dot, icon-box, badge, money, date, button, field
+   └─ Componentes (§5): segmented-control, card, safe-bar, projection-chart,
+      upcoming-list, category-bars, ledger-row, transaction-item, day-card, modal, toast
+      └─ Padrões (§6): app-header, decision-hero, projection-section,
+         ledger, day-details, recurrences-panel, mobile-shell
+         └─ Layouts (§8): Desktop (≥1024px) · Tablet (768–1023px) · Mobile (<768px)
 ```
 
 ---
 
 ## 8. Layouts (nível 4)
 
-### 8.1 Desktop (`≥ md`)
+### 8.1 Desktop (`≥ 1024px`)
 
 ```
-┌ ob-app-header ──────────────────────────────────────────────────────┐
-│ [OB] OPENBUDGET                                            (usuário)│
-└─────────────────────────────────────────────────────────────────────┘
- main: mx-auto flex w-full max-w-7xl flex-col gap-4 p-6
- ┌ ob-toolbar ────────────────────────────────────────────────────────┐
- │ [30D][90D][12M]                       [■ IR PARA HOJE] [+ NOVA TRANSAÇÃO]│
- └────────────────────────────────────────────────────────────────────┘
- ┌ ob-insights-panel (recolhido) ─────────────────────────────────────┐
- │ ■ SALDO ATUAL: R$ … │ ENTRADAS: … │ SAÍDAS: … │ STATUS…  [ + INSIGHTS ]│
- └────────────────────────────────────────────────────────────────────┘
- ┌ ob-ledger ─────────────────────────────────────────────────────────┐
- │ ■ EXTRATO                                                      365D │
- │ DATA        LANÇAMENTOS            ENTRADAS     SAÍDAS        SALDO │
- │ QUI 16/10   Supermercado                  —   - R$ 120   R$ 14.890 │
- ┃ SÁB 18/10   ■ 2 LANÇAMENTOS          + R$ 850   - R$ 64   R$ 15.630 │  ← hoje
- │   ┌ ob-day-details ──────────────────────────────────────────────┐ │
- │   │ TRANSAÇÕES // 18.10.2026                              2 ITENS │ │
- │   │ [↙] Consultoria PJ                                  + R$ 850 │ │
- │   │ [↗] Almoço                                          - R$ 64  │ │
- │   │ [+ INCLUIR NESTE DIA]                                        │ │
- │   └──────────────────────────────────────────────────────────────┘ │
- │ ■ SINCRONIZADO                          18/10/2026 ➔ 18/10/2027 │
- └────────────────────────────────────────────────────────────────────┘
+┌ ob-app-header ──────────────────────────────────────────────────────────────────┐
+│ [OB] OpenBudget                                      diego@openbudget.com  Sair │
+└─────────────────────────────────────────────────────────────────────────────────┘
+main (max-w-7xl mx-auto p-6 flex flex-col gap-4)
+┌ ob-decision-hero (grid 1.2fr / 1fr) ────────────────────────────────────────────┐
+│ [ Saldo atual + Selo de saúde + Entradas / Saídas / Menor ] │ [ Gasto seguro ] │
+└─────────────────────────────────────────────────────────────────────────────────┘
+┌ ob-projection-section (grid 1.65fr / 1fr) ──────────────────────────────────────┐
+│                                                  │ [ Próximas contas ]          │
+│ [ Gráfico de Projeção SVG interativo ]           │                              │
+│                                                  │ [ Principais saídas ]        │
+└──────────────────────────────────────────────────┴──────────────────────────────┘
+┌ ob-ledger ──────────────────────────────────────────────────────────────────────┐
+│ Extrato diário       [30D|90D|12M|Mês]  Ir para hoje  Recorrências  [+ Novo]   │
+│ (condicional Mês: ‹ Outubro 2026 ›  01/10 → 31/10          [Personalizar datas])│
+│ [Buscar descrição ou categoria...]                  [Só dias com movimento (●)] │
+│ DATA          LANÇAMENTOS                     ENTRADAS      SAÍDAS        SALDO │
+│ Qui · 16/10   Supermercado Dia                      —   - R$ 320,50  R$ 14.845  │
+│ ┃ Hoje · 18/10  2 lançamentos                + R$ 850    - R$ 64,49  R$ 15.630  │
+│   └─ gaveta expandida com itens verticais + [+ Incluir neste dia]               │
+└─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 8.2 Mobile (`< md`)
+### 8.2 Mobile (`< 768px`)
 
 ```
-ob-mobile-topbar
-main: flex flex-col gap-3 p-4
-  ob-mobile-balance
-  ob-mobile-day-list
-ob-mobile-action-bar (sticky bottom)
+┌ ob-mobile-header (sticky top) ────────────────────────────────────┐
+│ [OB] OpenBudget                                 [ 30D | 90D | 12M ]│
+└───────────────────────────────────────────────────────────────────┘
+main (p-4 pb-24 flex flex-col gap-3)
+  • Aba "Início":  Saldo (cabeçalho em 2 linhas + painel compacto em 3 linhas alinhadas para Entradas/Saídas/Menor saldo)
+                   → Gasto Seguro (badge de Meta sem quebra) → Projeção ampliada (288px, eixo Y inline full-width, badge Meta acima da linha tracejada e faixa de leitura ao tocar)
+                   → Próximas contas → Categorias em 2 linhas (rótulo/valor + barra 100%)
+  • Aba "Extrato": Toggle "Só dias com movimento" + busca → Cards de dias expansíveis
+                   (itens internos empilhados em 2 linhas: descrição + rodapé valor/ações)
+  • Aba "Fixas":   Resumo mensal em 3 linhas alinhadas → Lista com rodapé valor à esquerda e ações à direita
+┌ ob-mobile-bottom-nav (fixed bottom, altura segura + áreas ≥44px) ─┐
+│   [Início]        [Extrato]        [Fixas]            [ + ]       │
+└───────────────────────────────────────────────────────────────────┘
 ```
-A moldura de celular do protótipo (`390×780`, `border-2`) é só simulação.
 
 ---
 
 ## 9. Comportamentos globais
 
-### 9.1 Cursor inversor
-
-- Só em `pointer: fine`. O cursor nativo fica oculto (§3, base) e resta **apenas a bolinha**.
-- Bolinha branca de 18px com `mix-blend-mode: difference` (inverte o que está por baixo). Em elementos interativos cresce para 30px.
-- É a **única** exceção ao raio 0.
-
-```css
-.ob-cursor {
-  position: fixed; top: 0; left: 0; z-index: 9999;
-  width: 18px; height: 18px; border-radius: 50%;
-  background: #fff; mix-blend-mode: difference;
-  pointer-events: none; opacity: 0;
-  transform: translate3d(var(--x, -100px), var(--y, -100px), 0) translate(-50%, -50%);
-  transition: width 150ms ease, height 150ms ease, opacity 200ms ease;
-}
-.ob-cursor[data-visible] { opacity: 1; }
-.ob-cursor[data-hover] { width: 30px; height: 30px; }
-```
-
-**Implementação no Angular** (obrigatório):
-- Um único componente no `App` root; listeners **fora da NgZone** (`NgZone.runOutsideAngular`), posição atualizada via `requestAnimationFrame` setando `--x`/`--y`.
-- Hover por **delegação de eventos** (`pointerover` no `document` + `target.closest('button, a, input, select, textarea, [role=button], [data-interactive]')`). O protótipo liga eventos só nos elementos existentes no carregamento — isso quebra com conteúdo renderizado depois.
-- `mouseleave` do documento → ocultar.
-
-### 9.2 Scrollbar
-
-4px, quadrado, trilho `canvas`, thumb `scroll-thumb` (hover `scroll-thumb-hover`). Para o `smooth-scrollbar`:
-
-```css
-.scrollbar-track { background: transparent !important; }
-.scrollbar-track-y { width: 4px !important; }
-.scrollbar-thumb { width: 4px !important; border-radius: 0 !important; background: var(--color-scroll-thumb) !important; }
-```
-
-### 9.3 Foco e acessibilidade
-
-- Com o cursor nativo oculto, **foco visível é obrigatório**: `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg` em todo elemento interativo.
-- Linhas e faixas clicáveis: elementos semânticos (`<button>`) ou `role="button"` + `tabindex="0"` + Enter/Espaço + `aria-expanded`.
-- Nunca dependa só da cor/luminosidade para significado: entrada/saída sempre têm sinal `+`/`-` e ícone de direção.
+1. **Cursor nativo preservado:** o cursor inversor customizado da v1 foi removido. Todo elemento clicável usa `cursor: pointer`, e campos de texto mantêm o caret nativo (`text`).
+2. **Scrollbar discreta:** `6px` com `border-radius: 4px`, trilho transparente/canvas e thumb `scroll-thumb` (`#23232D`).
+3. **Foco e teclado:** `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg` obrigatório em botões, abas, linhas expansíveis e controles de gráfico.
+4. **Estados vazios honestos:** filtros ou buscas sem resultados exibem causa clara e ação de recuperação (*"Limpar filtros"* / *"Ver todos os dias do período"*), nunca tabela em branco ou percentuais inventados.
+5. **Preservação da data em edição (`activeDate`):** ao expandir uma data, criar um lançamento, editar ou excluir uma transação, a aplicação **salva a data ativa** (`activeDate`) em estado + `localStorage` e mantém o usuário exatamente naquela data (linha expandida, foco restaurado na linha do dia e posição de rolagem preservada) — **nunca** voltando silenciosamente para **Hoje** ou para o topo após re-renderização ou recarregamento da página. Enquanto uma data estiver expandida em edição, ela permanece visível no extrato mesmo que o filtro *"Só dias com movimento"* esteja ligado e o último lançamento daquele dia seja removido.
+6. **Persistência de filtros e período (`localStorage`):** preferências operacionais do usuário — `onlyActiveDays` (toggle *"Só dias com movimento"*), `overviewCompact` (resumo completo vs. versão miniatura), `horizon` (`30D | 90D | 12M | CUSTOM`), `customPeriod` (`mode`, `month`, `startDate`, `endDate`), `activeDate` e `mobileTab` — são salvas imediatamente em `localStorage` (chave dedicada, ex.: `openbudget:preferences:v1`, com fallback seguro em memória) e restauradas automaticamente na inicialização. A busca textual permanece efêmera para não ocultar dados sem o usuário perceber.
 
 ---
 
-## 10. Componentes derivados e decisões em aberto
+## 10. Mapeamento para Angular 21 + Tailwind CSS v4
 
-Itens **ausentes no protótipo**. Os marcados *proposto* seguem o sistema, mas precisam de aprovação antes de virar regra.
-
-| Item | Especificação | Status |
-|---|---|---|
-| Campo de formulário (`ob-field`) | rótulo: `mb-1.5 block text-label uppercase tracking-wider text-fg-muted` · input: `w-full border border-line-strong bg-surface-sunken px-3 py-2 text-xs text-fg placeholder:text-fg-subtle outline-none focus:border-fg` | proposto |
-| Erro de validação | input `border-fg` + mensagem `mt-1 text-micro uppercase text-fg` prefixada `ERRO //` | proposto |
-| Saldo negativo | célula invertida (`bg-accent text-on-accent`) — única forma de alerta sem usar cor | proposto |
-| Carregando | texto `[ CARREGANDO ]` em `text-fg-subtle`; sem spinner circular | proposto |
-| Lado direito do `ob-app-header` | usuário / sair | **em aberto** |
-| Contraste de `fg-subtle` | ≈ 4.1:1 — **reprova WCAG AA** para texto < 18px. Opções: aceitar para metadados não essenciais ou promover para `fg-muted` | **em aberto** |
-| Caret em campos de texto | o cursor nativo oculto também esconde o I-beam em inputs | **em aberto** |
-| Badges `FATURA` / `RECORRENTE` | `TransactionDTO` ainda não tem campo que diga isso; depende do backend | **em aberto** |
-
----
-
-## 11. Divergências: protótipo → especificação
-
-O protótipo tem inconsistências. Implemente **a especificação**:
-
-| # | Protótipo | Especificação | Motivo |
-|---|---|---|---|
-| 1 | 4 colunas (sem SAÍDAS; valor da saída escrito no texto) | 5 colunas 2/4/2/2/2 | Saída diária precisa de coluna própria (o app original tinha) |
-| 2 | LANÇAMENTOS repete valores `(-R$ 120,00)` | Nunca repete valores | Redundante com as colunas |
-| 3 | Cabeçalho e barras em 20px; linhas em 24px | Tudo em 24px (`px-6` / `border-l-4 pl-5 pr-6`) | Desalinhamento de 4px |
-| 4 | Linha de hoje com `py-3.5` e `(SÁB)` após a data | `py-3`; dia da semana antes da data | Ritmo vertical e ordem consistentes |
-| 5 | `font-black` / `font-extrabold` | Máx. `font-bold` | A fonte só tem até 700 |
-| 6 | `text-silver-600` (não definido) | `text-fg-faint` `#52525B` | Classe inexistente |
-| 7 | `py-0.2` no badge | `py-0.5` | Classe inválida |
-| 8 | Glow `shadow-[…]` no CTA do dia | Sem sombra | P3 |
-| 9 | `[plus] [ + INCLUIR NESTE DIA ]` e `+ Nova Transação` só texto | Ícone + texto, sem `+` duplicado | Regra de conteúdo do botão |
-| 10 | `Categoria: Alimentação` | `ALIMENTAÇÃO` | P5 |
-| 11 | Ícone de categoria (`coffee`) | Ícone de direção | Backend não tem ícone de categoria |
-| 12 | `EXTRATO & PROJEÇÃO DIÁRIA` / `JANELA ATIVA: 365 DIAS` / `SINCRONIZADO VIA API BACKEND` | `EXTRATO` / `365D` / `SINCRONIZADO` | P5 |
-| 13 | Tints `0.02` e `0.03`; `transition-all` | `tint-hover` (0.03); `transition-colors` | Unificação |
-| 14 | Datas `16/10/2026`, `17.10`, `18.10.2026` misturadas | Formatos da §4.5 | Consistência |
-| 15 | Vários dias abertos ao mesmo tempo | Um por vez (acordeão) | Igual ao código atual |
-| 16 | Padding das faixas/métricas `px-4` / `p-4` | `px-6` | Gutter único |
-| 17 | Primário `px-5`, secundário `px-4` | Ambos `px-4` (tamanho `md`) | Escala de tamanhos única |
-| 18 | Logomarca mobile `DC` | `OB` | Marca, não iniciais do usuário |
-| 19 | Hover do cursor ligado só no carregamento | Delegação de eventos | Conteúdo dinâmico |
-
----
-
-## 12. Checklist (rode antes de entregar UI)
-
-- [ ] Nenhum `rounded-*` (exceto o cursor).
-- [ ] Nenhum matiz; nenhum `white`/`black`/`gray-*`/hex/`/opacidade` em componente — só tokens semânticos.
-- [ ] Nenhum `shadow-*`, glow, blur ou gradiente em componente.
-- [ ] Todo número com `tabular-nums`; valores em pt-BR com sinal separado por espaço.
-- [ ] Só tamanhos `text-micro/label/xs/sm/xl/2xl/3xl` e pesos 400/500/700.
-- [ ] Espaçamentos dentro da escala da §2.4; conteúdo do extrato alinhado em 24px.
-- [ ] Hoje = só borda esquerda de 4px + tint. Sem texto "HOJE".
-- [ ] Transações do dia em lista vertical; CTA abaixo da lista.
-- [ ] Insights recolhidos por padrão.
-- [ ] Nenhum texto didático/explicativo.
-- [ ] No máximo 1 botão `primary` por região; nada de `+` duplicado.
-- [ ] Só `transition-colors`; respeita `prefers-reduced-motion`.
-- [ ] Foco visível em todo elemento interativo; linhas clicáveis acessíveis por teclado.
-- [ ] Componente novo composto a partir dos primitivos existentes (nenhum token inventado).
-
----
-
-## 13. Mapeamento para o código Angular
-
-**Estrutura sugerida:**
 ```
 src/
-├─ styles.css                    # §3 (tokens + base)
+├─ styles.css                    # @import "tailwindcss"; @import "./tokens.css"; + base
+├─ tokens.css                    # @theme Obsidian Clarity (§3)
 └─ app/
    ├─ ui/
-   │  ├─ primitives/             # marker, icon-box, badge, date, money, button
-   │  ├─ components/             # segmented-control, stat, metric-block, panel, panel-bar,
-   │  │                          # ledger-row, transaction-item, day-card
-   │  ├─ patterns/               # app-header, toolbar, insights-panel, ledger, day-details, mobile-*
-   │  └─ behaviors/              # inverted-cursor
-   └─ pages/home/                # compõe os padrões (layout §8)
+   │  ├─ primitives/             # dot, icon-box, badge, money, date, button, field
+   │  ├─ components/             # segmented-control, safe-bar, projection-chart,
+   │  │                          # upcoming-list, category-bars, ledger-row, day-card, toast
+   │  └─ patterns/               # app-header, decision-hero, ledger, day-details, recurrences
+   └─ pages/dashboard/           # compõe o layout responsivo (§8)
 ```
-- O atual `components/tabela-registros` vira o padrão `ob-ledger`.
-- Prefixo de seletor do design system: `ob-`. Componentes standalone, `ChangeDetectionStrategy.OnPush`, inputs com `input()`.
-- Mapeamento de dados: `TransactionDTO.type` `INCOME`/`EXPENSE` → variante de `ob-money` e ícone de direção; `DaySnapshotDTO.balance` → `balance` realizado/projetado conforme a data vs. hoje.
 
-**Padrão de componente (exemplo: `ob-button`)** — seletor de atributo para manter o `<button>` nativo:
+- Configure `LOCALE_ID = 'pt-BR'`, `DEFAULT_CURRENCY_CODE = 'BRL'` e `registerLocaleData(localePt)` para formatação nativa de moeda e datas.
+- Componentes standalone com `ChangeDetectionStrategy.OnPush` e `input()` / `computed()` signals.
+- Exemplo canônico de `ObButton`:
 
 ```ts
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input } from '@angular/core';
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 border uppercase transition-colors ' +
+  'inline-flex items-center justify-center gap-2 rounded-md border font-semibold whitespace-nowrap ' +
+  'cursor-pointer transition-colors duration-150 ' +
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg ' +
   'disabled:pointer-events-none disabled:opacity-40';
 
 const VARIANTS = {
-  primary:   'border-accent bg-accent font-bold tracking-wider text-on-accent hover:border-accent-hover hover:bg-accent-hover',
-  secondary: 'border-line-strong bg-surface font-medium text-fg hover:bg-surface-hover',
-  ghost:     'border-line bg-surface-sunken text-fg-muted hover:text-fg',
-  tint:      'border-line-strong bg-tint-fill font-bold text-fg hover:bg-tint-strong',
+  primary: 'border-accent bg-accent text-on-accent hover:border-accent-hover hover:bg-accent-hover',
+  secondary: 'border-line-strong bg-surface-elevated text-fg hover:border-line-heavy hover:bg-tint-strong',
+  ghost: 'border-line bg-surface text-fg-secondary hover:border-line-strong hover:bg-surface-elevated hover:text-fg',
+  danger: 'border-danger-border bg-danger-dim text-danger hover:bg-danger-strong hover:text-on-accent',
 } as const;
 
 const SIZES = {
-  xs: 'px-2.5 py-0.5 text-label',
-  sm: 'px-4 py-1.5 text-xs',
-  md: 'px-4 py-2 text-xs',
-  lg: 'px-4 py-2.5 text-xs',
+  sm: 'h-8 px-3 text-xs',
+  md: 'h-9 px-3.5 text-sm',
+  lg: 'h-11 px-4 text-sm',
 } as const;
 
 @Component({
@@ -918,81 +533,21 @@ export class ObButton {
 }
 ```
 
-```html
-<button obButton variant="primary" size="lg" block>
-  <lucide-icon name="plus" class="size-4" [strokeWidth]="2.5" />
-  INCLUIR NESTE DIA
-</button>
-```
-
 ---
 
-## 14. Fiscal Intelligence // Financial Health & Daily Allowance (Screens 09 & 10)
+## 11. Checklist de revisão (antes de entregar UI)
 
-Especificação de telemetria fiscal reativa governada em tempo real por Signals do Angular 21, baseada nas pranchas normativas 09 e 10 do Atelier Brutaliste.
-
-### 14.1. Interfaces TypeScript Normativas (`src/app/models/telemetry.ts`)
-
-```ts
-export type AllowanceStatus = 
-  | 'HEALTHY_BOOST' 
-  | 'OVERDRAFT' 
-  | 'LOCKED_ZERO';
-
-export type GoalStatus =
-  | 'HEALTHY'
-  | 'WARNING'
-  | 'CRITICAL';
-
-export interface DailyAllowanceState {
-  readonly calculatedCeiling: number;
-  readonly consumedToday: number;
-  readonly remainingSafeToday: number;
-  readonly daysRemainingInCycle: number;
-  readonly status: AllowanceStatus;
-  readonly dynamicBoostRate?: number;
-  readonly dailyCompensationPenalty?: number;
-}
-
-export interface FinancialHealthTelemetry {
-  readonly currentBalance: number;
-  readonly projectedFinalBalance: number;
-  readonly savingsGoalAmount: number;
-  readonly savingsGoalPercentage: number;
-  readonly freeSurplusAmount: number;
-  readonly dailyAllowance: DailyAllowanceState;
-  readonly watermarkBreached: boolean;
-  readonly timestamp: string;
-}
-```
-
-### 14.2. Matriz de Fórmulas e Regras de Negócio
-
-1. **Allowance Diária Dinâmica (Safe-to-Spend):**
-   $$\text{AllowanceDiaria} = \frac{\text{SaldoProjetadoFinal} - \text{MetaPoupanca}}{\text{DiasRestantes}}$$
-   Onde $\text{MetaPoupanca} = \text{ReceitaBase} \times (\text{PercentualMeta} / 100)$.
-   Se $\text{SaldoProjetadoFinal} \le \text{MetaPoupanca}$, o sistema ativa a **Trava Zero** (`LOCKED_ZERO`), fixando o teto em `R$ 0,00`.
-
-2. **Compensação de Estouro (Retroactive Amortization):**
-   $$\text{ReducaoDiaria} = \frac{|\text{GastoHoje} - \text{TetoCalculado}|}{\text{DiasRestantes} - 1}$$
-   Em caso de gasto superior ao teto diário (`OVERDRAFT`), o déficit incorrido é rateado linearmente nos dias restantes do ciclo.
-
-3. **Boost Dinâmico por Economia:**
-   $$\text{AumentoDiario} = \frac{\text{TetoCalculado} - \text{GastoHoje}}{\text{DiasRestantes} - 1}$$
-   Economias diárias expandem a margem segura dos dias subsequentes ($T+1$ dissolvido).
-
-### 14.3. Matriz de Estados de UI
-
-| Estado | Condição | Badge & Cor | Comportamento na UI |
-|---|---|---|---|
-| `HEALTHY_BOOST` | `Allowance > 0 && Saldo > Meta` | `[ BOOST ATIVO ]` / `#34D399` | Barra de 20 blocos com gasto vazio e disponível branco puro sólido. |
-| `OVERDRAFT` | `GastoHoje > TetoCalculado` | `[ EXCEDIDO HOJE ]` / `#F87171` | Borda carmesim, 20 blocos vermelhos preenchidos, faixa de amortização ativa. |
-| `LOCKED_ZERO` | `SaldoProjetado <= Meta` | `[ TRAVA ZERO ATIVADA ]` / `#FBBF24` | Allowance `R$ 0,00`, blocos bloqueados, alerta para novas receitas. |
-
-### 14.4. Componentes de Telemetria Integrados
-
-- `<ob-daily-allowance-card>`: Radar diário com saldo seguro, teto, consumo e barra seccionada de 20 blocos brutalistas.
-- `<ob-monthly-goal-thermometer>`: Termômetro com régua de alocação de capital, indicador de linha d'água e gatilho de calibração.
-- `<ob-projection-watermark-chart>`: Gráfico temporal SVG com curva em vértices rígidos, linha d'água da meta e zonas segura/canibalizada.
-- `<app-savings-target-modal>`: Modal técnico com stepper brutalista, análise de impacto e recálculo reativo instantâneo.
-
+- [ ] Superfícies seguem a escada Obsidian (`canvas` → `surface` → `surface-elevated`) sem hex solto.
+- [ ] Cantos respeitam exclusivamente micro-raios (`4px` badges/barras, `6px` botões/inputs, `8px` cards/modais).
+- [ ] Contraste de texto ≥ 4,5:1 sobre o fundo real; ícones e gráficos essenciais ≥ 3:1.
+- [ ] Cor semântica usada com parcimônia (saídas normais neutras; positivo/atenção/risco sempre acompanhados de texto, sinal ou ícone).
+- [ ] `Plus Jakarta Sans` em *sentence case* para UI; `JetBrains Mono` com `tabular-nums` apenas em dinheiro, datas, percentuais e horizontes.
+- [ ] Hero de Decisão (Saldo + Gasto Seguro Hoje) visível de imediato sem precisar expandir painel.
+- [ ] Seletor `30D / 90D / 12M / Mês` atualiza em sincronia Hero, Gráfico, Próximas Contas, Categorias e Extrato (com barra contextual de mês + modal de intervalo personalizado quando `Mês` está ativo).
+- [ ] Extrato nasce com o toggle switch **"Só dias com movimento"** ligado por padrão (rótulo fixo + `role="switch"`/`aria-checked`) e **persiste a escolha do usuário em `localStorage`** junto com o período selecionado.
+- [ ] Um único dia expandido por vez no extrato (acordeão), com itens verticais (editar + excluir) e CTA `+ Incluir neste dia` abaixo da lista, **preservando a data em edição (`activeDate`), o foco e a rolagem** após criar, atualizar, excluir ou recarregar a página (sem voltar para Hoje).
+- [ ] Zero ruído de terminal (`[ SAIR ]`, `// SEM MOVIMENTAÇÕES`) e zero ocultação do cursor nativo.
+- [ ] Mobile (`375px`) sem rolagem horizontal, alvos tocáveis ≥ 44×44px, navegação inferior (`Início · Extrato · Fixas`) e ação primária única `+`.
+- [ ] Modais com `<dialog>` nativo, rótulos visíveis em todos os inputs, validação clara próxima ao campo e retorno de foco ao fechar.
+- [ ] Transições curtas (`150–200ms`) respeitando `prefers-reduced-motion: reduce`.
+- [ ] Sem controles artificiais de apresentação (seletor Desktop/Mobile, badges de protótipo) dentro do produto final.

@@ -3,9 +3,7 @@ import {
   Component,
   OnInit,
   inject,
-  input,
   model,
-  output,
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
@@ -28,11 +26,6 @@ export class ObAppHeader implements OnInit {
   private toast = inject(Toast);
 
   period = model<string>('30D');
-  recurrenceCount = input<number>(0);
-
-  goToToday = output<void>();
-  openRecurrences = output<void>();
-  newTransaction = output<void>();
 
   protected userEmail = signal<string | null>(null);
 
