@@ -4,31 +4,30 @@
     role="checkbox"
     [attr.aria-checked]="checked()"
     (click)="toggle()"
-    class="inline-flex items-center gap-2.5 text-xs text-fg-secondary hover:text-fg transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+    class="flex w-full items-center gap-2.5 min-h-10 rounded-md border border-line bg-surface-sunken px-3 py-2 text-left text-sm text-fg-secondary hover:border-line-strong hover:text-fg transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
   >
     <span
-      class="flex shrink-0 items-center justify-center border bg-surface-sunken transition-colors"
+      class="flex shrink-0 items-center justify-center rounded-sm border transition-colors"
       [class.size-4]="size() === 'md'"
-      [class.size-3]="size() === 'sm'"
-      [class.border-fg]="checked()"
-      [class.border-line-strong]="!checked()"
+      [class.size-3.5]="size() === 'sm'"
+      [class.border-positive]="checked()"
+      [class.bg-positive]="checked()"
+      [class.text-on-accent]="checked()"
+      [class.border-line-heavy]="!checked()"
+      [class.bg-surface]="!checked()"
     >
       @if (checked()) {
-        <span
-          class="shrink-0 bg-fg"
-          [class.size-2]="size() === 'md'"
-          [class.size-1.5]="size() === 'sm'"
-        ></span>
+        <lucide-icon name="check" class="size-3" [strokeWidth]="3" />
       }
     </span>
     @if (label()) {
       <span
-        class="uppercase tracking-wider transition-colors"
-        [class.text-label]="size() === 'md'"
-        [class.text-micro]="size() === 'sm'"
+        class="transition-colors"
+        [class.text-sm]="size() === 'md'"
+        [class.text-xs]="size() === 'sm'"
         [class.text-fg]="checked()"
-        [class.font-bold]="checked()"
-        [class.text-fg-muted]="!checked()"
+        [class.font-medium]="checked()"
+        [class.text-fg-secondary]="!checked()"
       >
         {{ label() }}
       </span>
@@ -37,28 +36,27 @@
 } @else {
   <div class="inline-flex items-center gap-2 select-none" aria-live="polite">
     <span
-      class="flex shrink-0 items-center justify-center border bg-surface-sunken transition-colors"
+      class="flex shrink-0 items-center justify-center rounded-sm border transition-colors"
       [class.size-4]="size() === 'md'"
-      [class.size-3]="size() === 'sm'"
-      [class.border-fg]="checked()"
+      [class.size-3.5]="size() === 'sm'"
+      [class.border-positive]="checked()"
+      [class.bg-positive]="checked()"
+      [class.text-on-accent]="checked()"
       [class.border-line-strong]="!checked()"
+      [class.bg-surface-sunken]="!checked()"
     >
       @if (checked()) {
-        <span
-          class="shrink-0 bg-fg"
-          [class.size-2]="size() === 'md'"
-          [class.size-1.5]="size() === 'sm'"
-        ></span>
+        <lucide-icon name="check" class="size-2.5" [strokeWidth]="3" />
       }
     </span>
     @if (label()) {
       <span
-        class="uppercase tracking-wider transition-colors"
-        [class.text-label]="size() === 'md'"
-        [class.text-micro]="size() === 'sm'"
-        [class.text-fg]="checked()"
-        [class.font-bold]="checked()"
-        [class.text-fg-subtle]="!checked()"
+        class="transition-colors"
+        [class.text-xs]="size() === 'sm'"
+        [class.text-sm]="size() === 'md'"
+        [class.text-positive]="checked()"
+        [class.font-medium]="checked()"
+        [class.text-fg-muted]="!checked()"
       >
         {{ label() }}
       </span>

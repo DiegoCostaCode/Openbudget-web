@@ -1,64 +1,86 @@
-<!-- Esquerda no Mobile (empilhado) / Colunas 1 e 2 no Desktop (md:contents) -->
-<div class="flex flex-col gap-0.5 text-left min-w-0 pr-2 md:contents">
-  <!-- Coluna 1: DATA (col-span-2 no desktop, compacta no mobile) -->
-  <div class="md:col-span-2 text-left min-w-0">
-    <ob-date
-      [date]="day().date"
-      [isToday]="isToday()"
-      [isFuture]="isFuture()"
-    />
-  </div>
+<button
+  type="button"
+  [class]="rowClasses()"
+  [attr.aria-expanded]="isExpanded()"
+  (click)="toggled.emit()"
+>
+  <!-- Coluna 1: Data -->
+  <span class="col-start-1 row-start-1 md:col-auto md:row-auto">
+    <ob-date [date]="day().date" [isToday]="isToday()" format="row" />
+  </span>
 
-  <!-- Coluna 2: LANÇAMENTOS (col-span-4 no desktop) -->
-  <div class="truncate font-bold md:font-normal text-xs md:col-span-4 text-left min-w-0 md:pr-2">
-    @if (txCount() === 0) {
-      <span class="text-fg-faint font-mono font-normal">// SEM MOVIMENTAÇÕES</span>
-    } @else if (txCount() === 1) {
-      <span class="truncate text-fg-tertiary font-mono">
-        {{ day().transactions[0].description }}
-      </span>
+  <!-- Coluna 2: Lançamentos -->
+  <span
+    class="col-start-1 row-start-2 md:col-auto md:row-auto flex items-center gap-2 min-w-0 flex-wrap md:flex-nowrap"
+  >
+    <lucide-icon
+      name="chevron-down"
+      class="size-3.5 shrink-0 transition-transform duration-150"
+      [class.rotate-180]="isExpanded()"
+      [class.text-fg]="isExpanded()"
+      [class.text-fg-subtle]="!isExpanded()"
+      [strokeWidth]="2"
+    />
+
+    @if (transactions().length === 0) {
+      <span class="text-fg-subtle font-normal truncate">Sem movimentações</span>
+    } @else if (transactions().length === 1) {
+      <span class="text-fg font-medium truncate">{{ transactions()[0].description }}</span>
+      @if (transactions()[0].category?.name) {
+        <span
+          class="inline-flex items-center rounded-sm border border-line-strong bg-tint-strong px-1.5 py-0.5 text-micro font-semibold text-fg-secondary whitespace-nowrap"
+        >
+          {{ transactions()[0].category?.name }}
+        </span>
+      }
     } @else {
-      <span class="inline-flex items-center gap-1.5 md:gap-2 uppercase text-fg-tertiary font-mono md:font-medium">
-        <ob-marker size="sm" />
-        {{ txCount() }} LANÇAMENTOS
+      <span class="text-fg font-medium whitespace-nowrap">
+        {{ transactions().length }} lançamentos
+      </span>
+      <span class="hidden md:inline text-xs text-fg-muted truncate">
+        {{ previewText() }}
       </span>
     }
-  </div>
-</div>
+  </span>
 
-<!-- Coluna 3: ENTRADAS (col-span-2, apenas desktop) -->
-<div class="hidden md:block md:col-span-2 text-right">
-  <ob-money
-    [amount]="incomeTotal()"
-    variant="income"
-    [emptyIfZero]="true"
-  />
-</div>
+  <!-- Coluna 3: Entradas (apenas Desktop) -->
+  <span class="hidden md:block text-right">
+    <ob-money
+      [amount]="totalInflow()"
+      variant="income"
+      [emptyIfZero]="true"
+      class="text-sm"
+    />
+  </span>
 
-<!-- Coluna 4: SAÍDAS (col-span-2, apenas desktop) -->
-<div class="hidden md:block md:col-span-2 text-right">
-  <ob-money
-    [amount]="expenseTotal()"
-    variant="expense"
-    [emptyIfZero]="true"
-  />
-</div>
+  <!-- Coluna 4: Saídas (apenas Desktop) -->
+  <span class="hidden md:block text-right">
+    <ob-money
+      [amount]="totalOutflow()"
+      variant="expense"
+      [emptyIfZero]="true"
+      class="text-sm"
+    />
+  </span>
 
-<!-- Coluna 5 / Direita Mobile: SALDO (+ Delta líquido no mobile) -->
-<div class="text-right shrink-0 md:col-span-2">
-  <ob-money
-    [amount]="day().balance"
-    variant="balance"
-    [isProjected]="isFuture()"
-    [class.text-sm]="isToday()"
-    [class.md:text-xs]="isToday()"
-  />
-  @if (netDelta() !== 0) {
-    <div class="block text-micro md:hidden">
-      <ob-money
-        [amount]="netDelta()"
-        [variant]="netDelta() > 0 ? 'income' : 'expense'"
-      />
-    </div>
-  }
-</div>
+  <!-- Coluna 5: Saldo (Desktop) + Delta diário (Mobile) -->
+  <span
+    class="col-start-2 row-start-1 row-span-2 md:col-auto md:row-auto flex flex-col items-end justify-center gap-0.5 text-right"
+  >
+    <ob-money
+      [amount]="day().balance"
+      [variant]="balanceVariant()"
+      [isProjected]="isFuture()"
+      class="text-sm"
+    />
+    <span
+      class="md:hidden font-mono tabular-nums whitespace-nowrap text-micro"
+      [class.text-positive]="netDelta() > 0"
+      [class.font-semibold]="netDelta() > 0"
+      [class.text-fg-secondary]="netDelta() < 0"
+      [class.text-fg-subtle]="netDelta() === 0"
+    >
+      {{ mobileDeltaText() }}
+    </span>
+  </span>
+</button>

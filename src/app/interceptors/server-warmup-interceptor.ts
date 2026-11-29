@@ -15,10 +15,10 @@ export const serverWarmupInterceptor: HttpInterceptorFn = (req, next) => {
     if (!isDone) {
       triggeredWarmup = true;
       if (!activeWarmupToastId) {
-        activeWarmupToastId = toast.info(
-          'Isso pode levar de 30 a 45 segundos. Por favor, aguarde!',
-          'OFFLINE // SERVIDOR SE RECUPERANDO',
-          0 // Fica fixo na tela até responder
+        activeWarmupToastId = toast.warning(
+          'O servidor está iniciando. Isso pode levar de 30 a 45 segundos.',
+          'Conectando ao servidor',
+          0
         );
       }
     }
@@ -27,14 +27,13 @@ export const serverWarmupInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     tap({
       next: (event) => {
-        // Se a requisição respondeu e o toast de aviso estava aberto, fecha ele e mostra sucesso
         if (event instanceof HttpResponse && triggeredWarmup && activeWarmupToastId) {
           const toastId = activeWarmupToastId;
           activeWarmupToastId = null;
           toast.dismiss(toastId);
           toast.success(
-            'Servidor conectado e pronto para uso!',
-            'ONLINE // SERVIDOR ATIVO',
+            'Servidor conectado e pronto para uso.',
+            'Conexão estabelecida',
             3000
           );
         }

@@ -1,63 +1,49 @@
-<div
-  class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/90 font-mono"
-  (click)="cancelled.emit()"
->
-  <div class="w-full max-w-sm" (click)="$event.stopPropagation()">
-    <ob-panel variant="primary">
-      <ob-panel-bar title="NOVA CATEGORIA" meta="POST /CATEGORY/" position="top" />
+<ob-modal title="Nova categoria" size="sm" (closed)="cancelled.emit()">
+  <form id="ob-category-form" (ngSubmit)="submit()" [formGroup]="form" class="flex flex-col gap-3.5" novalidate>
+    <div>
+      <label for="cat-name-input" class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+        Nome da categoria <span class="text-warning">*</span>
+      </label>
+      <input
+        id="cat-name-input"
+        formControlName="name"
+        type="text"
+        minlength="3"
+        maxlength="20"
+        placeholder="Ex.: Alimentação, Moradia, Lazer"
+        required
+        class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 text-base text-fg placeholder:text-fg-subtle focus:border-line-heavy focus:outline-none"
+        [class.border-danger]="form.get('name')?.invalid && form.get('name')?.touched"
+      />
+      @if (form.get('name')?.invalid && form.get('name')?.touched) {
+        <p class="mt-1.5 text-xs text-danger">
+          Informe um nome entre 3 e 20 caracteres.
+        </p>
+      }
+      @if (errorMessage()) {
+        <p class="mt-1.5 text-xs text-danger" role="alert">
+          {{ errorMessage() }}
+        </p>
+      }
+    </div>
+  </form>
 
-      <form (ngSubmit)="submit()" [formGroup]="form" class="p-6 flex flex-col gap-4" novalidate>
-        <div>
-          <label class="mb-1.5 block text-label uppercase tracking-wider text-fg-muted">
-            NOME DA CATEGORIA
-          </label>
-          <input
-            formControlName="name"
-            type="text"
-            minlength="3"
-            maxlength="20"
-            placeholder="Ex: INVESTIMENTOS, LAZER..."
-            required
-            class="w-full border border-line-strong bg-surface-sunken px-3 py-2 text-xs text-fg placeholder:text-fg-subtle outline-none focus:border-fg transition-colors uppercase"
-            [class.border-fg]="form.get('name')?.invalid && form.get('name')?.touched"
-          />
-          @if (form.get('name')?.invalid && form.get('name')?.touched) {
-            <span class="mt-1 block text-micro uppercase text-fg">
-              ERRO // NOME DEVE TER ENTRE 3 E 20 CARACTERES
-            </span>
-          }
-          @if (errorMessage()) {
-            <span class="mt-1 block text-micro uppercase text-fg">
-              {{ errorMessage() }}
-            </span>
-          }
-        </div>
-
-        <div class="mt-2 flex items-center justify-end gap-2 border-t border-line-faint pt-4">
-          <button
-            type="button"
-            (click)="cancelled.emit()"
-            obButton
-            variant="secondary"
-            size="md"
-          >
-            CANCELAR
-          </button>
-          <button
-            type="submit"
-            [disabled]="isLoading()"
-            obButton
-            variant="primary"
-            size="md"
-          >
-            @if (isLoading()) {
-              [ SALVANDO... ]
-            } @else {
-              SALVAR CATEGORIA
-            }
-          </button>
-        </div>
-      </form>
-    </ob-panel>
+  <div
+    obModalFooter
+    class="flex items-center justify-end gap-2 border-t border-line bg-surface-sunken px-5 py-3.5"
+  >
+    <button type="button" obButton variant="ghost" size="md" (click)="cancelled.emit()">
+      Cancelar
+    </button>
+    <button
+      type="submit"
+      form="ob-category-form"
+      obButton
+      variant="primary"
+      size="md"
+      [disabled]="isLoading()"
+    >
+      {{ isLoading() ? 'Salvando...' : 'Salvar categoria' }}
+    </button>
   </div>
-</div>
+</ob-modal>

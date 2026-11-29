@@ -1,9 +1,33 @@
-import { APP_INITIALIZER, ApplicationConfig, DEFAULT_CURRENCY_CODE, LOCALE_ID, importProvidersFrom, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  APP_INITIALIZER,
+  ApplicationConfig,
+  DEFAULT_CURRENCY_CODE,
+  LOCALE_ID,
+  importProvidersFrom,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { registerLocaleData } from '@angular/common';
 import localePt from '@angular/common/locales/pt';
-import { LucideAngularModule, ArrowDownLeft, ArrowUpRight, Plus, Eye, EyeOff, Check, X, ChevronDown, ChevronUp, LogOut, User, Calendar } from 'lucide-angular';
+import {
+  LucideAngularModule,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Plus,
+  Repeat,
+  Check,
+  X,
+  ChevronDown,
+  LogOut,
+  Calendar,
+  Search,
+  Shield,
+  Trash2,
+  Pencil,
+  LayoutGrid,
+  List,
+} from 'lucide-angular';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './interceptors/auth-interceptor';
@@ -41,16 +65,19 @@ export const appConfig: ApplicationConfig = {
         ArrowDownLeft,
         ArrowUpRight,
         Plus,
-        Eye,
-        EyeOff,
+        Repeat,
         Check,
         X,
         ChevronDown,
-        ChevronUp,
         LogOut,
-        User,
         Calendar,
+        Search,
+        Shield,
+        Trash2,
+        Pencil,
+        LayoutGrid,
+        List,
       })
     ),
-  ]
+  ],
 };

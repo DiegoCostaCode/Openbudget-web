@@ -1,0 +1,275 @@
+<section class="border border-white/20 bg-[#0A0A0E] w-full">
+  <!-- Panel Bar -->
+  <div class="bg-[#050507] border-b border-white/15 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="w-2 h-2 bg-white inline-block"></span>
+      <h2 class="text-label-caps font-label-caps text-white uppercase">
+        ■ PROJEÇÃO TEMPORAL 30 DIAS // LINHA D'ÁGUA DA META DE POUPANÇA
+      </h2>
+    </div>
+    <div class="text-micro-code font-micro-code text-[#71717A] uppercase">
+      {{ periodRangeText() }}
+    </div>
+  </div>
+
+  <!-- Graph Container Canvas -->
+  <div class="p-4 bg-[#050507]">
+    <!-- Top Status Sub-strip -->
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2 mb-3 text-micro-code font-micro-code">
+      <div class="flex items-center gap-4">
+        <span class="inline-flex items-center gap-1.5 text-white">
+          <span class="w-3 h-0.5 bg-white"></span> PROJEÇÃO SALDO DISPONÍVEL
+        </span>
+        <span class="inline-flex items-center gap-1.5 text-[#A1A1AA]">
+          <span class="w-3 border-b border-dashed border-white"></span>
+          LINHA D'ÁGUA (META R$ {{ telemetry().savingsGoalAmount | number:'1.0-0' }})
+        </span>
+      </div>
+
+      <div
+        class="font-semibold"
+        [ngClass]="telemetry().freeSurplusAmount >= 0 ? 'text-[#34D399]' : 'text-[#FBBF24]'"
+      >
+        @if (telemetry().freeSurplusAmount >= 0) {
+          ■ ZONA SEGURA / CAIXA LIVRE (+R$ {{ telemetry().freeSurplusAmount | number:'1.2-2' }} ACIMA DA META)
+        } @else {
+          ■ ZONA CANIBALIZADA / RESERVA COMPROMETIDA (-R$ {{ (0 - telemetry().freeSurplusAmount) | number:'1.2-2' }})
+        }
+      </div>
+    </div>
+
+    <!-- High-fidelity SVG Chart Visualization -->
+    <div class="w-full overflow-x-auto">
+      <svg
+        class="w-full h-56 select-none block min-w-[700px]"
+        viewBox="0 0 1100 240"
+        preserveAspectRatio="none"
+      >
+        <!-- Grid Lines Horizontal & Y Labels -->
+        @for (lbl of yAxisLabels(); track lbl.y) {
+          <line
+            x1="60"
+            x2="1060"
+            [attr.y1]="lbl.y"
+            [attr.y2]="lbl.y"
+            stroke="rgba(255,255,255,0.08)"
+            stroke-width="1"
+          />
+          <text
+            x="10"
+            [attr.y]="lbl.y + 4"
+            fill="#71717A"
+            font-family="JetBrains Mono"
+            font-size="10"
+          >
+            {{ lbl.text }}
+          </text>
+        }
+
+        <!-- Vertical Timeline T-Markers -->
+        @for (m of tMarkers(); track m.label) {
+          <line
+            [attr.x1]="m.x"
+            [attr.x2]="m.x"
+            y1="20"
+            y2="210"
+            [attr.stroke]="m.isToday ? '#FFFFFF' : 'rgba(255,255,255,0.08)'"
+            [attr.stroke-width]="m.isToday ? '1.5' : '1'"
+            [attr.stroke-dasharray]="m.isToday ? 'none' : '2 2'"
+          />
+          @if (m.isToday) {
+            <rect
+              [attr.x]="m.x - 40"
+              y="2"
+              width="80"
+              height="16"
+              fill="#FFFFFF"
+            />
+            <text
+              [attr.x]="m.x"
+              y="14"
+              fill="#050507"
+              font-family="JetBrains Mono"
+              font-size="10"
+              font-weight="700"
+              text-anchor="middle"
+            >
+              HOJE (T0)
+            </text>
+            <text
+              [attr.x]="m.x"
+              y="225"
+              fill="#FFFFFF"
+              font-family="JetBrains Mono"
+              font-size="10"
+              font-weight="600"
+              text-anchor="middle"
+            >
+              {{ m.subLabel }}
+            </text>
+          } @else {
+            <text
+              [attr.x]="m.x"
+              y="225"
+              fill="#71717A"
+              font-family="JetBrains Mono"
+              font-size="10"
+              text-anchor="middle"
+            >
+              {{ m.label }}
+            </text>
+          }
+        }
+
+        <!-- Critical Savings Watermark Baseline -->
+        <line
+          x1="60"
+          x2="1060"
+          [attr.y1]="watermarkY()"
+          [attr.y2]="watermarkY()"
+          stroke="#FFFFFF"
+          stroke-dasharray="4 4"
+          stroke-width="1.5"
+        />
+        <rect
+          x="720"
+          [attr.y]="watermarkY() - 9"
+          width="340"
+          height="18"
+          fill="#0A0A0E"
+          stroke="#FFFFFF"
+          stroke-width="1"
+        />
+        <text
+          x="890"
+          [attr.y]="watermarkY() + 4"
+          fill="#FFFFFF"
+          font-family="JetBrains Mono"
+          font-size="9.5"
+          text-anchor="middle"
+        >
+          --- LINHA D'ÁGUA: META DE POUPANÇA (R$ {{ telemetry().savingsGoalAmount | number:'1.2-2' }}) ---
+        </text>
+
+        <!-- Shaded Area (Safe Zone above watermark) -->
+        @if (safeAreaPolygon()) {
+          <polygon
+            [attr.points]="safeAreaPolygon()"
+            fill="rgba(52, 211, 153, 0.05)"
+          />
+        }
+
+        <!-- Main Projection Line Curve (Rigid linear brutalist vertices) -->
+        @if (polylinePoints()) {
+          <polyline
+            fill="none"
+            stroke="#FFFFFF"
+            stroke-width="2"
+            [attr.points]="polylinePoints()"
+          />
+        }
+
+        <!-- Today Data Point -->
+        @if (todayPoint(); as tp) {
+          <circle
+            [attr.cx]="tp.x"
+            [attr.cy]="tp.y"
+            r="3.5"
+            fill="#FFFFFF"
+            stroke="#050507"
+            stroke-width="1.5"
+          />
+          <rect
+            [attr.x]="tp.x - 70"
+            [attr.y]="tp.y - 22"
+            width="140"
+            height="16"
+            fill="#0A0A0E"
+            stroke="#FFFFFF"
+            stroke-width="1"
+          />
+          <text
+            [attr.x]="tp.x"
+            [attr.y]="tp.y - 10"
+            fill="#FFFFFF"
+            font-family="JetBrains Mono"
+            font-size="9"
+            text-anchor="middle"
+          >
+            {{ tp.label }}
+          </text>
+        }
+
+        <!-- Projected Minimum Valley Point -->
+        @if (minProjectedPoint(); as mp) {
+          <circle
+            [attr.cx]="mp.x"
+            [attr.cy]="mp.y"
+            r="3.5"
+            [attr.fill]="mp.balance >= telemetry().savingsGoalAmount ? '#34D399' : '#FBBF24'"
+            stroke="#050507"
+            stroke-width="1.5"
+          />
+          <rect
+            [attr.x]="mp.x - 65"
+            [attr.y]="mp.y - 22"
+            width="130"
+            height="16"
+            fill="#0A0A0E"
+            [attr.stroke]="mp.balance >= telemetry().savingsGoalAmount ? '#34D399' : '#FBBF24'"
+            stroke-width="1"
+          />
+          <text
+            [attr.x]="mp.x"
+            [attr.y]="mp.y - 10"
+            [attr.fill]="mp.balance >= telemetry().savingsGoalAmount ? '#34D399' : '#FBBF24'"
+            font-family="JetBrains Mono"
+            font-size="9"
+            text-anchor="middle"
+          >
+            {{ mp.label }}
+          </text>
+        }
+      </svg>
+    </div>
+
+    <!-- Summary Metrics Footer -->
+    <div class="grid grid-cols-2 md:grid-cols-4 border-t border-white/10 pt-3 gap-3 text-micro-code font-micro-code">
+      <div class="border-l border-white/20 pl-2">
+        <span class="text-[#71717A] block">VALOR CRÍTICO</span>
+        <span class="text-white font-bold">R$ {{ telemetry().savingsGoalAmount | number:'1.2-2' }}</span>
+      </div>
+      <div class="border-l border-white/20 pl-2">
+        <span class="text-[#71717A] block">PROJEÇÃO FINAL</span>
+        <span
+          class="font-bold"
+          [ngClass]="telemetry().freeSurplusAmount >= 0 ? 'text-[#34D399]' : 'text-[#FBBF24]'"
+        >
+          R$ {{ telemetry().projectedFinalBalance | number:'1.2-2' }}
+          @if (telemetry().savingsGoalAmount > 0) {
+            ({{ ((telemetry().projectedFinalBalance - telemetry().savingsGoalAmount) / telemetry().savingsGoalAmount) * 100 | number:'1.0-0' }}%)
+          }
+        </span>
+      </div>
+      <div class="border-l border-white/20 pl-2">
+        <span class="text-[#71717A] block">PONTO MÍNIMO PROJETADO</span>
+        <span class="text-white font-bold">
+          @if (minProjectedPoint(); as mp) {
+            R$ {{ mp.balance | number:'1.2-2' }}
+          } @else {
+            —
+          }
+        </span>
+      </div>
+      <div class="border-l border-white/20 pl-2">
+        <span class="text-[#71717A] block">STATUS OPERACIONAL</span>
+        <span
+          class="font-bold"
+          [ngClass]="telemetry().freeSurplusAmount >= 0 ? 'text-[#34D399]' : 'text-[#F87171]'"
+        >
+          {{ telemetry().freeSurplusAmount >= 0 ? 'RESILIÊNCIA CONFIRMADA' : 'META CANIBALIZADA' }}
+        </span>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,36 @@
+<dialog
+  #dialogEl
+  class="ob-dialog"
+  [class]="dialogWidthClass()"
+  aria-modal="true"
+  [attr.aria-label]="title()"
+  (click)="onBackdropClick($event)"
+  (cancel)="onNativeCancel($event)"
+>
+  <div class="flex flex-col max-h-[calc(100dvh-32px)]">
+    <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+      <div class="min-w-0">
+        <h2 class="text-base font-bold text-fg leading-snug">{{ title() }}</h2>
+        @if (subtitle()) {
+          <p class="mt-0.5 text-xs text-fg-muted">{{ subtitle() }}</p>
+        }
+      </div>
+      <button
+        type="button"
+        obButton
+        variant="subtle"
+        size="icon"
+        (click)="requestClose()"
+        aria-label="Fechar janela"
+      >
+        <lucide-icon name="x" class="size-4" [strokeWidth]="2.2" />
+      </button>
+    </div>
+
+    <div class="overflow-y-auto px-5 py-5 flex flex-col gap-3.5">
+      <ng-content />
+    </div>
+
+    <ng-content select="[obModalFooter]" />
+  </div>
+</dialog>

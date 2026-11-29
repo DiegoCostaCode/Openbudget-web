@@ -1,0 +1,37 @@
+<ob-card>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-[15px] font-bold tracking-tight text-fg">Principais saídas</h2>
+    <span class="text-xs font-mono tabular-nums text-fg-muted">{{ formattedTotal() }}</span>
+  </div>
+
+  <div class="mt-3 flex flex-col gap-3">
+    @if (visibleItems().length === 0 || totalOutflow() <= 0) {
+      <p class="py-2 text-xs text-fg-muted">Nenhuma saída prevista em {{ horizon() }}.</p>
+    } @else {
+      @for (cat of visibleItems(); track cat.name; let i = $index) {
+        <div
+          class="grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(84px,108px)_1fr_auto] items-center gap-x-2.5 gap-y-1.5 text-sm"
+        >
+          <span class="truncate text-fg-secondary font-medium">{{ cat.name }}</span>
+
+          <div
+            class="col-span-2 lg:col-span-1 lg:order-2 order-3 h-2 lg:h-[7px] w-full overflow-hidden rounded-sm border border-line-faint bg-surface-sunken"
+            aria-hidden="true"
+          >
+            <div
+              class="h-full rounded-xs transition-[width] duration-200 ease-out"
+              [class]="barFillClass(i)"
+              [style.width.%]="cat.pct < 4 ? 4 : cat.pct"
+            ></div>
+          </div>
+
+          <span
+            class="lg:order-3 order-2 font-mono tabular-nums whitespace-nowrap text-xs text-fg-muted text-right"
+          >
+            {{ formatPctAndTotal(cat) }}
+          </span>
+        </div>
+      }
+    }
+  </div>
+</ob-card>

@@ -1,244 +1,253 @@
-<ob-panel variant="primary">
-  <ob-panel-bar
-    [title]="isEditMode() ? 'EDITAR TRANSAÇÃO' : (isRecurring() ? 'NOVA RECORRÊNCIA' : 'NOVA TRANSAÇÃO')"
-    [meta]="isEditMode() ? 'PUT /TRANSACTION/{ID}' : (isRecurring() ? 'POST /RECURRENCE/' : 'POST /TRANSACTION/')"
-    position="top"
-  />
+<ob-modal [title]="modalTitle()" size="md" (closed)="cancelled.emit()">
+  <form
+    id="ob-transaction-form"
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    class="flex flex-col gap-3.5"
+    novalidate
+  >
+    <!-- Erro geral -->
+    @if (errorMessage()) {
+      <div
+        class="rounded-md border border-danger-border bg-danger-dim px-3 py-2.5 text-xs text-danger"
+        role="alert"
+      >
+        {{ errorMessage() }}
+      </div>
+    }
 
-  <form [formGroup]="form" (ngSubmit)="submit()" class="p-6 flex flex-col gap-4 font-mono">
-    <!-- Seletor de Tipo (INCOME vs EXPENSE) -->
+    <!-- Tipo de movimentação -->
     <div>
-      <span class="mb-1.5 block text-label uppercase tracking-wider text-fg-muted">
-        TIPO DE MOVIMENTAÇÃO
+      <span class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+        Tipo de movimentação
       </span>
-      <div class="inline-flex w-full border border-line-strong bg-surface-sunken" role="radiogroup">
+      <div class="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de lançamento">
         <button
           type="button"
-          (click)="setType('INCOME')"
-          class="flex-1 px-4 py-2 text-xs border-r border-line-strong transition-colors uppercase cursor-pointer text-center"
-          [class.bg-accent]="selectedType() === 'INCOME'"
-          [class.font-bold]="selectedType() === 'INCOME'"
-          [class.text-on-accent]="selectedType() === 'INCOME'"
-          [class.text-fg-muted]="selectedType() !== 'INCOME'"
-          [class.hover:bg-tint-fill]="selectedType() !== 'INCOME'"
-          [class.hover:text-fg]="selectedType() !== 'INCOME'"
-        >
-          + ENTRADA
-        </button>
-        <button
-          type="button"
+          [attr.aria-pressed]="selectedType() === 'EXPENSE'"
           (click)="setType('EXPENSE')"
-          class="flex-1 px-4 py-2 text-xs transition-colors uppercase cursor-pointer text-center"
-          [class.bg-accent]="selectedType() === 'EXPENSE'"
-          [class.font-bold]="selectedType() === 'EXPENSE'"
-          [class.text-on-accent]="selectedType() === 'EXPENSE'"
+          class="flex h-11 items-center justify-center gap-2 rounded-md border text-sm font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+          [class.border-line-heavy]="selectedType() === 'EXPENSE'"
+          [class.bg-surface-elevated]="selectedType() === 'EXPENSE'"
+          [class.text-fg]="selectedType() === 'EXPENSE'"
+          [class.border-line-strong]="selectedType() !== 'EXPENSE'"
+          [class.bg-surface-sunken]="selectedType() !== 'EXPENSE'"
           [class.text-fg-muted]="selectedType() !== 'EXPENSE'"
-          [class.hover:bg-tint-fill]="selectedType() !== 'EXPENSE'"
-          [class.hover:text-fg]="selectedType() !== 'EXPENSE'"
         >
-          - SAÍDA
+          <lucide-icon name="arrow-up-right" class="size-4" [strokeWidth]="2.2" />
+          <span>Saída</span>
+        </button>
+
+        <button
+          type="button"
+          [attr.aria-pressed]="selectedType() === 'INCOME'"
+          (click)="setType('INCOME')"
+          class="flex h-11 items-center justify-center gap-2 rounded-md border text-sm font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+          [class.border-positive-border]="selectedType() === 'INCOME'"
+          [class.bg-positive-dim]="selectedType() === 'INCOME'"
+          [class.text-positive]="selectedType() === 'INCOME'"
+          [class.border-line-strong]="selectedType() !== 'INCOME'"
+          [class.bg-surface-sunken]="selectedType() !== 'INCOME'"
+          [class.text-fg-muted]="selectedType() !== 'INCOME'"
+        >
+          <lucide-icon name="arrow-down-left" class="size-4" [strokeWidth]="2.2" />
+          <span>Entrada</span>
         </button>
       </div>
     </div>
 
-    <!-- Campo: Descrição (máx 255) -->
+    <!-- Descrição -->
     <div>
-      <label class="mb-1.5 block text-label uppercase tracking-wider text-fg-muted">
-        DESCRIÇÃO
+      <label for="tx-desc" class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+        Descrição <span class="text-warning">*</span>
       </label>
       <input
+        id="tx-desc"
         formControlName="description"
         type="text"
         maxlength="255"
-        placeholder="Ex: Consultoria PJ, Supermercado..."
-        class="w-full border border-line-strong bg-surface-sunken px-3 py-2 text-xs text-fg placeholder:text-fg-subtle outline-none focus:border-fg transition-colors"
-        [class.border-fg]="form.get('description')?.invalid && form.get('description')?.touched"
+        placeholder="Ex.: Supermercado, Aluguel, Consultoria"
+        autocomplete="off"
+        class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 text-base text-fg placeholder:text-fg-subtle transition-colors focus:border-line-heavy focus:outline-none"
+        [class.border-danger]="form.get('description')?.invalid && form.get('description')?.touched"
       />
       @if (form.get('description')?.invalid && form.get('description')?.touched) {
-        <span class="mt-1 block text-micro uppercase text-fg">
-          ERRO // DESCRIÇÃO OBRIGATÓRIA (MÁX. 255 CARACTERES)
-        </span>
+        <p class="mt-1.5 text-xs text-danger">
+          Informe uma descrição (máximo 255 caracteres).
+        </p>
       }
     </div>
 
-    <!-- Grid: Valor (R$) & Data (ou Data de Início quando recorrente) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <!-- Valor e Data -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
-        <label class="mb-1.5 block text-label uppercase tracking-wider text-fg-muted">
-          VALOR (R$)
+        <label for="tx-amount" class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+          Valor (R$) <span class="text-warning">*</span>
         </label>
         <input
+          id="tx-amount"
           formControlName="amount"
           type="text"
           inputmode="numeric"
           obCurrencyInput
           placeholder="0,00"
-          class="w-full border border-line-strong bg-surface-sunken px-3 py-2 text-xs text-fg placeholder:text-fg-subtle outline-none focus:border-fg transition-colors tabular-nums"
-          [class.border-fg]="form.get('amount')?.invalid && form.get('amount')?.touched"
+          autocomplete="off"
+          class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 font-mono tabular-nums text-base text-fg placeholder:text-fg-subtle transition-colors focus:border-line-heavy focus:outline-none"
+          [class.border-danger]="form.get('amount')?.invalid && form.get('amount')?.touched"
         />
         @if (form.get('amount')?.invalid && form.get('amount')?.touched) {
-          <span class="mt-1 block text-micro uppercase text-fg">
-            ERRO // VALOR DEVE SER MAIOR QUE ZERO
-          </span>
+          <p class="mt-1.5 text-xs text-danger">Informe um valor maior que zero.</p>
         }
       </div>
 
       <div>
-        <label class="mb-1.5 block text-label uppercase tracking-wider text-fg-muted">
-          {{ isRecurring() && !isEditMode() ? 'DATA DE INÍCIO' : 'DATA' }}
+        <label for="tx-date" class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+          {{ isRecurring() && !isEditMode() ? 'Data de início' : 'Data' }}
+          <span class="text-warning">*</span>
         </label>
         <input
+          id="tx-date"
           formControlName="transactionDate"
           type="date"
-          class="w-full border border-line-strong bg-surface-sunken px-3 py-2 text-xs text-fg placeholder:text-fg-subtle outline-none focus:border-fg transition-colors tabular-nums"
-          [class.border-fg]="form.get('transactionDate')?.invalid && form.get('transactionDate')?.touched"
+          class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 font-mono tabular-nums text-base text-fg transition-colors focus:border-line-heavy focus:outline-none"
+          [class.border-danger]="form.get('transactionDate')?.invalid && form.get('transactionDate')?.touched"
         />
         @if (form.get('transactionDate')?.invalid && form.get('transactionDate')?.touched) {
-          <span class="mt-1 block text-micro uppercase text-fg">
-            ERRO // DATA OBRIGATÓRIA
-          </span>
+          <p class="mt-1.5 text-xs text-danger">Informe uma data válida.</p>
         }
       </div>
     </div>
 
-    <!-- Primitivo ob-checkbox: "Vai acontecer mais vezes" (apenas quando !isEditMode()) -->
-    @if (!isEditMode()) {
-      <div class="pt-0.5">
-        <ob-checkbox
-          [(checked)]="isRecurring"
-          label="VAI ACONTECER MAIS VEZES"
-        />
-      </div>
-    }
-
-    <!-- Campos exclusivos de Recorrência (quando isRecurring() for true e !isEditMode()) -->
-    @if (isRecurring() && !isEditMode()) {
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-line-faint pt-4">
-        <div>
-          <label class="mb-1.5 block text-label uppercase tracking-wider text-fg-muted">
-            FREQUÊNCIA
-          </label>
-          <select
-            formControlName="frequency"
-            class="w-full border border-line-strong bg-surface-sunken px-3 py-2 text-xs text-fg outline-none focus:border-fg transition-colors uppercase"
-          >
-            <option value="MONTHLY">MENSAL</option>
-            <option value="WEEKLY">SEMANAL</option>
-            <option value="DAILY">DIÁRIA</option>
-            <option value="YEARLY">ANUAL</option>
-          </select>
-        </div>
-        <div>
-          <label class="mb-1.5 block text-label uppercase tracking-wider text-fg-muted">
-            OCORRÊNCIAS
-          </label>
-          <input
-            formControlName="occurrences"
-            type="number"
-            min="2"
-            max="999"
-            step="1"
-            placeholder="Vazio = contínua (sem fim)"
-            class="w-full border border-line-strong bg-surface-sunken px-3 py-2 text-xs text-fg placeholder:text-fg-subtle outline-none focus:border-fg transition-colors tabular-nums"
-            [class.border-fg]="form.get('occurrences')?.invalid && form.get('occurrences')?.touched"
-          />
-          @if (form.get('occurrences')?.invalid && form.get('occurrences')?.touched) {
-            <span class="mt-1 block text-micro uppercase text-fg">
-              ERRO // ENTRE 2 E 999 VEZES (OU VAZIO PARA CONTÍNUA)
-            </span>
-          }
-        </div>
-      </div>
-    }
-
-    <!-- Campo: Categoria (Select GET /category/ + botão que abre Modal próprio de Nova Categoria) -->
+    <!-- Categoria -->
     <div>
-      <div class="mb-1.5 flex items-center justify-between">
-        <label class="text-label uppercase tracking-wider text-fg-muted">
-          CATEGORIA (OPCIONAL)
+      <div class="mb-1.5 flex items-center justify-between gap-2">
+        <label for="tx-category" class="text-xs font-semibold text-fg-secondary">
+          Categoria (opcional)
         </label>
         <button
           type="button"
-          (click)="openNewCategoryModal()"
           obButton
-          variant="ghost"
-          size="xs"
+          variant="subtle"
+          size="sm"
+          (click)="openNewCategoryModal()"
         >
-          [ + NOVA CATEGORIA ]
+          + Nova categoria
         </button>
       </div>
-
       <select
+        id="tx-category"
         formControlName="category"
-        class="w-full border border-line-strong bg-surface-sunken px-3 py-2 text-xs text-fg outline-none focus:border-fg transition-colors uppercase"
+        class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 text-base text-fg transition-colors focus:border-line-heavy focus:outline-none"
       >
-        <option value="">// SEM CATEGORIA</option>
+        <option value="">Sem categoria</option>
         @for (cat of categories(); track cat.id) {
           <option [value]="cat.name">{{ cat.name }}</option>
         }
       </select>
     </div>
 
-    <!-- Erro geral -->
-    @if (errorMessage()) {
-      <div class="border border-line-strong bg-surface-sunken p-2.5 text-micro uppercase text-fg">
-        {{ errorMessage() }}
-      </div>
+    <!-- Toggle de Recorrência (apenas criação) -->
+    @if (!isEditMode()) {
+      <ob-checkbox
+        [(checked)]="isRecurring"
+        label="Repetir automaticamente (lançamento recorrente)"
+      />
+
+      @if (isRecurring()) {
+        <div class="rounded-md border border-line bg-surface-sunken p-3 flex flex-col gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="tx-frequency" class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+                Frequência
+              </label>
+              <select
+                id="tx-frequency"
+                formControlName="frequency"
+                class="h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base text-fg focus:border-line-heavy focus:outline-none"
+              >
+                <option value="MONTHLY">Mensal</option>
+                <option value="WEEKLY">Semanal</option>
+                <option value="DAILY">Diária</option>
+                <option value="YEARLY">Anual</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="tx-occurrences" class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+                Ocorrências
+              </label>
+              <input
+                id="tx-occurrences"
+                formControlName="occurrences"
+                type="number"
+                min="2"
+                max="999"
+                step="1"
+                placeholder="Vazio = contínua"
+                class="h-11 w-full rounded-md border border-line-strong bg-surface px-3 font-mono tabular-nums text-base text-fg placeholder:text-fg-subtle focus:border-line-heavy focus:outline-none"
+                [class.border-danger]="form.get('occurrences')?.invalid && form.get('occurrences')?.touched"
+              />
+              @if (form.get('occurrences')?.invalid && form.get('occurrences')?.touched) {
+                <p class="mt-1.5 text-xs text-danger">Entre 2 e 999, ou vazio para contínua.</p>
+              }
+            </div>
+          </div>
+        </div>
+      }
     }
+  </form>
 
-    <!-- Rodapé de Ações do Modal (Máx 1 primary) -->
-    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line-faint pt-4">
-      <!-- Esquerda: Botão de Remover com confirmação em 2 cliques (apenas em modo de Edição) -->
-      <div>
-        @if (isEditMode()) {
-          <button
-            type="button"
-            (click)="requestDelete()"
-            obButton
-            variant="ghost"
-            size="md"
-            [disabled]="isSubmitting()"
-            class="text-fg-muted hover:text-fg"
-          >
-            @if (confirmingDelete()) {
-              [ CONFIRMAR EXCLUSÃO? ]
-            } @else {
-              [ EXCLUIR ]
-            }
-          </button>
-        }
-      </div>
-
-      <!-- Direita: Cancelar + Salvar -->
-      <div class="flex items-center gap-2 ml-auto">
+  <!-- Rodapé do Modal -->
+  <div
+    obModalFooter
+    class="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface-sunken px-5 py-3.5"
+  >
+    <div>
+      @if (isEditMode()) {
         <button
           type="button"
-          (click)="cancelled.emit()"
           obButton
-          variant="secondary"
-          size="md"
-        >
-          CANCELAR
-        </button>
-        <button
-          type="submit"
-          obButton
-          variant="primary"
+          [variant]="confirmingDelete() ? 'danger' : 'subtle'"
           size="md"
           [disabled]="isSubmitting()"
+          (click)="requestDelete()"
         >
-          @if (isSubmitting()) {
-            [ SALVANDO... ]
+          @if (confirmingDelete()) {
+            Confirmar exclusão
           } @else {
-            {{ isEditMode() ? 'ATUALIZAR TRANSAÇÃO' : (isRecurring() ? 'SALVAR RECORRÊNCIA' : 'SALVAR TRANSAÇÃO') }}
+            <lucide-icon name="trash-2" class="size-4" [strokeWidth]="2" />
+            <span>Excluir</span>
           }
         </button>
-      </div>
+      }
     </div>
-  </form>
-</ob-panel>
 
-<!-- Modal de Criação de Categoria Sobreposto -->
+    <div class="flex items-center gap-2 ml-auto">
+      <button type="button" obButton variant="ghost" size="md" (click)="cancelled.emit()">
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        form="ob-transaction-form"
+        obButton
+        variant="primary"
+        size="md"
+        [disabled]="isSubmitting()"
+      >
+        @if (isSubmitting()) {
+          Salvando...
+        } @else if (isEditMode()) {
+          Salvar alterações
+        } @else if (isRecurring()) {
+          Salvar recorrência
+        } @else {
+          Salvar lançamento
+        }
+      </button>
+    </div>
+  </div>
+</ob-modal>
+
 @if (showCategoryModal()) {
   <app-category-form
     (saved)="onCategorySaved($event)"

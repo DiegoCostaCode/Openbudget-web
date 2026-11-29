@@ -1,71 +1,167 @@
-<!-- Rótulo de seção visível apenas no mobile -->
-<span class="block md:hidden text-micro uppercase tracking-wider text-fg-subtle mb-1 pt-2">
-  PRÓXIMOS DIAS
-</span>
-
-<ob-panel
-  variant="primary"
-  class="flex flex-col flex-1 min-h-0 max-md:border-0 max-md:bg-transparent"
+<section
+  class="rounded-lg border border-line bg-surface overflow-hidden"
+  aria-label="Extrato diário"
 >
-  <!-- Barra de cabeçalho do painel (apenas desktop) -->
-  <ob-panel-bar
-    title="EXTRATO"
-    [meta]="periodLabel()"
-    position="top"
-    class="hidden md:flex shrink-0"
-  />
-
-  <!-- Cabeçalho de colunas (grid-cols-12 alinhado em 24px, apenas desktop) -->
+  <!-- Barra de controles do extrato -->
   <div
-    class="hidden md:grid shrink-0 sticky top-0 z-20 grid-cols-12 border-b border-line bg-surface-sunken px-6 py-2.5 text-label uppercase tracking-wider text-fg-muted font-mono"
+    class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 md:px-5 py-3.5"
   >
-    <div class="col-span-2 text-left">DATA</div>
-    <div class="col-span-4 text-left">LANÇAMENTOS</div>
-    <div class="col-span-2 text-right">ENTRADAS</div>
-    <div class="col-span-2 text-right">SAÍDAS</div>
-    <div class="col-span-2 text-right">SALDO</div>
+    <div class="min-w-0">
+      <h2 class="text-[15px] font-bold tracking-tight text-fg">Extrato diário</h2>
+      <p class="text-xs text-fg-muted">Saldo acumulado com projeção em tempo real</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+      <!-- Campo de busca -->
+      <div class="relative flex items-center flex-1 md:flex-initial min-w-[200px]">
+        <lucide-icon
+          name="search"
+          class="pointer-events-none absolute left-2.5 size-3.5 text-fg-muted"
+          [strokeWidth]="2"
+        />
+        <input
+          type="search"
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+          placeholder="Buscar descrição ou categoria"
+          aria-label="Buscar lançamentos no extrato"
+          class="h-10 md:h-8 w-full md:w-[230px] rounded-md border border-line-strong bg-surface-sunken pl-8 pr-8 text-sm md:text-[13px] text-fg placeholder:text-fg-subtle transition-colors focus:border-line-heavy focus:outline-none"
+        />
+        @if (searchQuery().trim().length > 0) {
+          <button
+            type="button"
+            (click)="clearSearch()"
+            aria-label="Limpar busca"
+            class="absolute right-1 inline-flex size-6 items-center justify-center rounded-sm text-fg-muted hover:bg-tint-strong hover:text-fg transition-colors cursor-pointer"
+          >
+            <lucide-icon name="x" class="size-3.5" [strokeWidth]="2.2" />
+          </button>
+        }
+      </div>
+
+      <!-- Toggle Switch real com rótulo FIXO ("Só dias com movimento") -->
+      <button
+        type="button"
+        role="switch"
+        [attr.aria-checked]="onlyActiveDays()"
+        (click)="toggleOnlyActiveDays()"
+        class="inline-flex flex-1 md:flex-initial items-center justify-between gap-2.5 min-h-11 md:min-h-8 rounded-md border px-3 md:pl-3 md:pr-2.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+        [class.border-positive-border]="onlyActiveDays()"
+        [class.bg-surface-elevated]="true"
+        [class.text-fg]="onlyActiveDays()"
+        [class.border-line-strong]="!onlyActiveDays()"
+        [class.text-fg-secondary]="!onlyActiveDays()"
+        [class.hover:border-line-heavy]="!onlyActiveDays()"
+      >
+        <span>Só dias com movimento</span>
+        <span
+          class="relative inline-flex h-[18px] w-8 shrink-0 items-center rounded-sm border p-0.5 transition-colors duration-150"
+          [class.border-positive]="onlyActiveDays()"
+          [class.bg-positive]="onlyActiveDays()"
+          [class.border-line-heavy]="!onlyActiveDays()"
+          [class.bg-surface-sunken]="!onlyActiveDays()"
+          aria-hidden="true"
+        >
+          <span
+            class="block size-3 rounded-xs transition-transform duration-150"
+            [class.bg-on-accent]="onlyActiveDays()"
+            [class.translate-x-3.5]="onlyActiveDays()"
+            [class.bg-fg-muted]="!onlyActiveDays()"
+            [class.translate-x-0]="!onlyActiveDays()"
+          ></span>
+        </span>
+      </button>
+
+      <!-- Botão Hoje (apenas Mobile) -->
+      <button
+        type="button"
+        obButton
+        variant="ghost"
+        size="sm"
+        class="md:hidden min-h-11 px-3.5 text-sm"
+        (click)="scrollToToday()"
+      >
+        Hoje
+      </button>
+    </div>
   </div>
 
-  <!-- Corpo rolável (smooth-scrollbar no desktop, lista de cards no mobile) -->
+  <!-- Cabeçalho das 5 colunas (apenas Desktop) -->
   <div
-    #scrollContainer
-    class="flex flex-col gap-1.5 md:block md:flex-1 md:min-h-0 md:overflow-y-auto md:divide-y md:divide-line-faint relative"
+    class="hidden md:grid grid-cols-[128px_minmax(180px,1fr)_128px_128px_140px] items-center gap-3 border-b border-line bg-surface-sunken px-5 py-2.5 text-micro font-semibold uppercase tracking-wider text-fg-muted"
+    aria-hidden="true"
   >
-    @if (days().length === 0) {
-      <div class="py-12 text-center text-fg-faint font-mono uppercase text-xs">
-        // NENHUM REGISTRO LOCALIZADO
+    <span>Data</span>
+    <span>Lançamentos</span>
+    <span class="text-right">Entradas</span>
+    <span class="text-right">Saídas</span>
+    <span class="text-right">Saldo</span>
+  </div>
+
+  <!-- Lista de dias -->
+  <div #scrollContainer class="md:max-h-[540px] md:overflow-y-auto divide-y divide-line-faint">
+    @if (visibleDays().length === 0) {
+      <div class="flex flex-col items-center justify-center gap-2.5 px-5 py-10 text-center">
+        <p class="text-[15px] font-semibold text-fg">Nenhum dia encontrado</p>
+        @if (searchQuery().trim()) {
+          <p class="text-sm text-fg-muted max-w-[44ch]">
+            Nenhum lançamento corresponde a “{{ searchQuery().trim() }}” neste horizonte.
+          </p>
+          <button type="button" obButton variant="secondary" size="sm" (click)="clearSearch()">
+            Limpar busca
+          </button>
+        } @else {
+          <p class="text-sm text-fg-muted max-w-[44ch]">
+            Não há dias com movimentações neste horizonte. Desative o filtro para ver todos os dias projetados.
+          </p>
+          @if (onlyActiveDays()) {
+            <button type="button" obButton variant="secondary" size="sm" (click)="toggleOnlyActiveDays()">
+              Mostrar todos os dias
+            </button>
+          }
+        }
       </div>
     } @else {
-      @for (day of days(); track day.date) {
+      @for (day of visibleDays(); track day.date) {
         <div #dayRowElement [id]="'ledger-day-' + day.date">
           <ob-ledger-row
             [day]="day"
             [isToday]="isToday(day.date)"
             [isFuture]="isFuture(day.date)"
             [isExpanded]="expandedDate() === day.date"
-            (toggle)="toggleDay(day.date)"
+            [reserveGoal]="reserveGoal()"
+            (toggled)="toggleDay(day.date)"
           />
 
-          <!-- Gaveta de detalhes inline (acordeão) -->
           @if (expandedDate() === day.date) {
-            <div class="mt-1 md:mt-0">
-              <ob-day-details
-                [day]="day"
-                (addTransaction)="addTransaction.emit($event)"
-                (editTransaction)="editTransaction.emit($event)"
-              />
-            </div>
+            <ob-day-details
+              [day]="day"
+              [deletingId]="deletingId()"
+              (addTransaction)="addTransaction.emit($event)"
+              (editTransaction)="editTransaction.emit($event)"
+              (deleteTransaction)="deleteTransaction.emit($event)"
+            />
           }
         </div>
       }
     }
   </div>
 
-  <!-- Barra de rodapé do painel (apenas desktop) -->
-  <ob-panel-bar
-    title="SINCRONIZADO"
-    [meta]="syncRangeLabel()"
-    position="bottom"
-    class="hidden md:flex shrink-0"
-  />
-</ob-panel>
+  <!-- Rodapé do extrato -->
+  <div
+    class="flex flex-wrap items-center justify-between gap-2.5 border-t border-line bg-surface-sunken px-4 md:px-5 py-3 text-xs text-fg-muted"
+  >
+    <span>{{ countInfoText() }}</span>
+
+    <div class="flex items-center gap-2.5">
+      @if (remainingCount() > 0) {
+        <button type="button" obButton variant="ghost" size="sm" (click)="loadMore()">
+          Mostrar mais ({{ remainingCount() }} restantes)
+        </button>
+      }
+      @if (rangeInfoText()) {
+        <span class="font-mono tabular-nums whitespace-nowrap">{{ rangeInfoText() }}</span>
+      }
+    </div>
+  </div>
+</section>

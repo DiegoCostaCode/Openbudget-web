@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { formatBRLAbs } from '../../utils/formatters';
 
-export type MoneyVariant = 'balance' | 'income' | 'expense' | 'empty';
-
-const BRL_FORMATTER = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-});
+export type MoneyVariant =
+  | 'balance'
+  | 'balance-warning'
+  | 'balance-danger'
+  | 'income'
+  | 'expense'
+  | 'empty';
 
 @Component({
   selector: 'ob-money',
@@ -13,7 +15,7 @@ const BRL_FORMATTER = new Intl.NumberFormat('pt-BR', {
   templateUrl: './ob-money.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'inline-block font-mono tabular-nums',
+    class: 'inline-block font-mono tabular-nums whitespace-nowrap',
   },
 })
 export class ObMoney {
@@ -39,33 +41,40 @@ export class ObMoney {
     const v = this.variant();
     if (v === 'income') return '+ ';
     if (v === 'expense') return '- ';
-    if (v === 'balance' && this.isNegative()) return '- ';
+    if ((v === 'balance' || v === 'balance-warning' || v === 'balance-danger') && this.isNegative()) {
+      return '- ';
+    }
     return '';
   });
 
   protected formattedAmount = computed(() => {
     const val = this.amount();
     if (val === null || val === undefined) return '—';
-    return BRL_FORMATTER.format(Math.abs(val));
+    return formatBRLAbs(val);
   });
 
   protected moneyClasses = computed(() => {
     const v = this.variant();
 
     if (v === 'income') {
-      return 'font-bold text-fg tabular-nums';
+      return 'font-semibold text-positive tabular-nums';
     }
 
     if (v === 'expense') {
-      return 'font-medium text-fg-tertiary tabular-nums';
+      return 'font-medium text-fg-secondary tabular-nums';
+    }
+
+    if (v === 'balance-danger' || (v === 'balance' && this.isNegative())) {
+      return 'font-bold text-danger tabular-nums';
+    }
+
+    if (v === 'balance-warning') {
+      return 'font-bold text-warning tabular-nums';
     }
 
     if (v === 'balance') {
-      if (this.isNegative()) {
-        return 'bg-accent px-1 font-bold text-on-accent tabular-nums';
-      }
       if (this.isProjected()) {
-        return 'font-bold text-fg-secondary tabular-nums';
+        return 'font-semibold text-fg-secondary tabular-nums';
       }
       return 'font-bold text-fg tabular-nums';
     }

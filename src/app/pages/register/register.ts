@@ -5,13 +5,12 @@ import { Auth } from '../../services/auth';
 import { Toast } from '../../services/toast';
 import { ObButton } from '../../ui/primitives/ob-button/ob-button';
 import { ObCheckbox } from '../../ui/primitives/ob-checkbox/ob-checkbox';
-import { ObPanel } from '../../ui/components/ob-panel/ob-panel';
-import { ObPanelBar } from '../../ui/components/ob-panel-bar/ob-panel-bar';
+import { ObCard } from '../../ui/components/ob-card/ob-card';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, ObButton, ObCheckbox, ObPanel, ObPanelBar],
+  imports: [ReactiveFormsModule, RouterLink, ObButton, ObCheckbox, ObCard],
   templateUrl: './register.html',
   styleUrl: './register.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,8 +64,8 @@ export class Register {
     this.auth.register({ name, email, password }).subscribe({
       next: () => {
         this.isLoading.set(false);
-        this.successMessage.set('CONTA CRIADA // REDIRECIONANDO PARA LOGIN');
-        this.toast.success('Conta criada com sucesso. Faça login para continuar.', 'SUCESSO // CADASTRO');
+        this.successMessage.set('Conta criada com sucesso. Redirecionando para o login...');
+        this.toast.success('Conta criada com sucesso. Faça login para continuar.', 'Conta criada');
         setTimeout(() => {
           this.router.navigate(['/login']);
         }, 1200);
@@ -75,10 +74,10 @@ export class Register {
         this.isLoading.set(false);
         const msg =
           err?.status === 409
-            ? 'ERRO // EMAIL JÁ CADASTRADO'
-            : 'FALHA AO CRIAR CONTA // VERIFIQUE OS DADOS';
+            ? 'Este e-mail já está cadastrado.'
+            : 'Não foi possível criar a conta. Verifique os dados informados.';
         this.errorMessage.set(msg);
-        this.toast.error(msg, 'FALHA // CADASTRO');
+        this.toast.error(msg, 'Falha no cadastro');
       },
     });
   }

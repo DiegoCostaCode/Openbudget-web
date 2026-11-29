@@ -1,37 +1,41 @@
-<!-- Cabeçalho técnico -->
-<div class="mb-2 flex items-center justify-between border-b border-line-faint pb-2">
-  <span class="text-label uppercase tracking-wider text-fg-subtle font-mono">
-    TRANSAÇÕES // {{ formattedDate() }}
-  </span>
-  <span class="text-micro uppercase text-fg-subtle font-mono">
-    {{ txCount() }} {{ txCount() === 1 ? 'ITEM' : 'ITENS' }}
-  </span>
-</div>
+<div class="flex flex-col gap-3">
+  <div class="flex items-center justify-between gap-3 text-xs text-fg-muted">
+    <span>
+      Movimentações ·
+      <strong class="font-mono tabular-nums text-fg">{{ formattedFullDate() }}</strong>
+    </span>
+    <span class="font-mono tabular-nums">
+      {{ txCount() }} {{ txCount() === 1 ? 'item' : 'itens' }}
+    </span>
+  </div>
 
-<!-- Lista vertical de largura total -->
-<div class="flex flex-col gap-2 w-full">
-  @if (txCount() === 0) {
-    <div class="py-2 text-center text-fg-faint font-mono text-xs">
-      // SEM MOVIMENTAÇÕES
-    </div>
+  @if (transactions().length === 0) {
+    <p class="py-1.5 text-sm text-fg-muted">Nenhum lançamento registrado neste dia.</p>
   } @else {
-    @for (tx of day().transactions; track tx.id) {
-      <ob-transaction-item [transaction]="tx" (selected)="editTransaction.emit($event)" />
-    }
+    <div class="flex flex-col gap-2">
+      @for (tx of transactions(); track tx.id) {
+        <ob-transaction-item
+          [transaction]="tx"
+          [deleting]="deletingId() === tx.id"
+          (edit)="editTransaction.emit($event)"
+          (delete)="deleteTransaction.emit($event)"
+        />
+      }
+    </div>
   }
-</div>
 
-<!-- CTA sempre abaixo da lista -->
-<div class="mt-4">
-  <button
-    obButton
-    variant="primary"
-    size="lg"
-    [block]="true"
-    type="button"
-    (click)="addTransaction.emit(day().date)"
-  >
-    <lucide-icon name="plus" class="size-4" [strokeWidth]="2.5" />
-    INCLUIR NESTE DIA
-  </button>
+  <div>
+    <button
+      type="button"
+      obButton
+      variant="secondary"
+      size="md"
+      [block]="true"
+      class="min-h-11 md:min-h-9"
+      (click)="addTransaction.emit(day().date)"
+    >
+      <lucide-icon name="plus" class="size-4" [strokeWidth]="2.25" />
+      <span>Incluir lançamento em {{ formattedShortDate() }}</span>
+    </button>
+  </div>
 </div>

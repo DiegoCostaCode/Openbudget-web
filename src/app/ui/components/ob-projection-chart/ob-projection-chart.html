@@ -1,0 +1,388 @@
+<ob-card class="flex flex-col gap-3 h-full !px-3.5 md:!px-5">
+  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <div class="min-w-0">
+      <h2 class="text-[15px] font-bold tracking-tight text-fg">
+        Projeção do saldo · {{ horizonTitle() }}
+      </h2>
+      <p class="text-xs text-fg-muted">
+        Passe o cursor ou toque na curva para inspecionar cada dia
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs text-fg-muted" aria-hidden="true">
+      <span class="inline-flex items-center gap-1.5">
+        <span class="inline-block w-3.5 h-0.5 bg-fg"></span>
+        Realizado
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span
+          class="inline-block w-3.5 border-t-2 border-dashed"
+          [style.border-top-color]="chart()?.futureColor ?? '#34D399'"
+        ></span>
+        Projetado
+      </span>
+      <span class="inline-flex items-center gap-1.5">
+        <span class="inline-block w-3.5 border-t-2 border-dashed border-line-heavy"></span>
+        Meta
+      </span>
+    </div>
+  </div>
+
+  <!-- Faixa fixa de leitura Mobile (< 768px) -->
+  @if (mobileReadout(); as readout) {
+    <div
+      class="flex md:hidden items-center justify-between gap-2.5 min-h-[54px] rounded-md border px-3 py-2.5 transition-colors"
+      [class.border-line-strong]="readout.isInspecting"
+      [class.bg-surface-elevated]="readout.isInspecting"
+      [class.border-line]="!readout.isInspecting"
+      [class.bg-surface-sunken]="!readout.isInspecting"
+      aria-live="polite"
+    >
+      @if (readout.isInspecting) {
+        <div class="flex-1 min-w-0">
+          <span class="block text-micro text-fg-muted leading-tight">{{ readout.label }}</span>
+          <strong
+            class="mt-0.5 block font-mono tabular-nums whitespace-nowrap text-base font-bold leading-tight"
+            [class]="readout.balanceTone"
+          >
+            {{ readout.balance }}
+          </strong>
+          <span class="mt-0.5 block truncate text-xs text-fg-secondary">{{ readout.meta }}</span>
+        </div>
+
+        <div class="inline-flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            obButton
+            variant="ghost"
+            size="sm"
+            class="min-h-11 px-3"
+            (click)="jumpToInspectedDay(readout.date)"
+          >
+            Ver dia
+          </button>
+          <button
+            type="button"
+            obButton
+            variant="subtle"
+            size="sm"
+            class="min-h-11 min-w-11 !px-0"
+            (click)="clearMobileInspect()"
+            aria-label="Voltar ao resumo do gráfico"
+          >
+            <lucide-icon name="x" class="size-4" [strokeWidth]="2.2" />
+          </button>
+        </div>
+      } @else {
+        <div class="grid grid-cols-2 gap-2.5 w-full">
+          <div class="min-w-0">
+            <span class="block text-micro text-fg-muted leading-tight">{{ readout.minLabel }}</span>
+            <strong
+              class="mt-0.5 block font-mono tabular-nums whitespace-nowrap text-xs font-bold"
+              [class]="readout.minTone"
+            >
+              {{ readout.minVal }}
+            </strong>
+          </div>
+          <div class="min-w-0">
+            <span class="block text-micro text-fg-muted leading-tight">{{ readout.endLabel }}</span>
+            <strong
+              class="mt-0.5 block font-mono tabular-nums whitespace-nowrap text-xs font-bold"
+              [class]="readout.endTone"
+            >
+              {{ readout.endVal }}
+            </strong>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Palco SVG -->
+  <div
+    #chartStage
+    class="relative flex-1 w-[calc(100%+12px)] -mx-1.5 md:w-full md:mx-0 min-h-[288px] md:min-h-[244px]"
+  >
+    @if (chart(); as c) {
+      <svg
+        class="block w-full h-[288px] md:h-[244px] touch-pan-y select-none cursor-crosshair"
+        [attr.viewBox]="viewBox()"
+        role="img"
+        aria-label="Gráfico de projeção do saldo diário"
+        (pointerdown)="onSvgPointerDown($event)"
+        (pointermove)="onSvgPointerMove($event)"
+        (pointerup)="onSvgPointerUp()"
+        (pointerleave)="onSvgPointerLeave()"
+      >
+        <defs>
+          <linearGradient id="obProjFillGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop
+              offset="0%"
+              [attr.stop-color]="c.futureColor"
+              [attr.stop-opacity]="c.isCompact ? '0.25' : '0.18'"
+            />
+            <stop offset="100%" [attr.stop-color]="c.futureColor" stop-opacity="0.02" />
+          </linearGradient>
+        </defs>
+
+        <!-- Linhas de grade horizontais -->
+        @for (g of c.gridLines; track $index) {
+          <line
+            [attr.x1]="c.padL"
+            [attr.y1]="g.y"
+            [attr.x2]="c.W - c.padR"
+            [attr.y2]="g.y"
+            [attr.stroke]="c.isCompact ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.06)'"
+          />
+          @if (!c.isCompact) {
+            <text
+              [attr.x]="c.padL - 8"
+              [attr.y]="g.y + 3.5"
+              text-anchor="end"
+              fill="#9494A3"
+              font-family="JetBrains Mono, monospace"
+              [attr.font-size]="c.yAxisFont"
+            >
+              {{ g.label }}
+            </text>
+          }
+        }
+
+        <!-- Linha de zero quando há saldo negativo -->
+        @if (c.hasZeroLine) {
+          <line
+            [attr.x1]="c.padL"
+            [attr.y1]="c.zeroY"
+            [attr.x2]="c.W - c.padR"
+            [attr.y2]="c.zeroY"
+            stroke="rgba(248,113,113,0.45)"
+            stroke-dasharray="3 3"
+            stroke-width="1"
+          />
+        }
+
+        <!-- Linha da Meta de Reserva -->
+        <line
+          [attr.x1]="c.padL"
+          [attr.y1]="c.goalY"
+          [attr.x2]="c.W - c.padR"
+          [attr.y2]="c.goalY"
+          stroke="rgba(255,255,255,0.36)"
+          stroke-dasharray="5 5"
+          [attr.stroke-width]="c.isCompact ? '1.3' : '1.2'"
+        />
+
+        <!-- Marcador vertical Hoje -->
+        <line
+          [attr.x1]="c.todayPt.x"
+          [attr.y1]="c.padT - 12"
+          [attr.x2]="c.todayPt.x"
+          [attr.y2]="c.baseY"
+          stroke="rgba(255,255,255,0.32)"
+          stroke-width="1.3"
+        />
+        <rect
+          [attr.x]="c.todayPillX"
+          y="3"
+          [attr.width]="c.todayPillW"
+          [attr.height]="c.todayPillH"
+          rx="4"
+          fill="#F4F4F7"
+        />
+        <text
+          [attr.x]="c.todayPillX + c.todayPillW / 2"
+          [attr.y]="3 + c.todayPillH / 2"
+          dominant-baseline="central"
+          text-anchor="middle"
+          fill="#08080A"
+          font-family="Plus Jakarta Sans, sans-serif"
+          [attr.font-size]="c.isCompact ? 12 : 11"
+          font-weight="700"
+        >
+          Hoje
+        </text>
+
+        <!-- Área e curvas de projeção -->
+        <path [attr.d]="c.areaD" fill="url(#obProjFillGrad)" />
+        @if (c.pastD) {
+          <path
+            [attr.d]="c.pastD"
+            fill="none"
+            stroke="#F4F4F7"
+            [attr.stroke-width]="c.strokeW"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+        }
+        @if (c.futureD) {
+          <path
+            [attr.d]="c.futureD"
+            fill="none"
+            [attr.stroke]="c.futureColor"
+            [attr.stroke-width]="c.strokeW"
+            [attr.stroke-dasharray]="c.dashPattern"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+        }
+
+        <!-- Rótulos inline do eixo Y no mobile (full-width) -->
+        @if (c.isCompact) {
+          @for (g of c.gridLines; track $index) {
+            <rect
+              [attr.x]="c.padL"
+              [attr.y]="g.y - 16"
+              [attr.width]="g.pillW"
+              height="15"
+              rx="3"
+              fill="#111115"
+              fill-opacity="0.88"
+            />
+            <text
+              [attr.x]="c.padL + 5"
+              [attr.y]="g.y - 4.5"
+              text-anchor="start"
+              fill="#C8C8D2"
+              font-family="JetBrains Mono, monospace"
+              [attr.font-size]="c.yAxisFont"
+              font-weight="500"
+            >
+              {{ g.label }}
+            </text>
+          }
+        }
+
+        <!-- Selo da Meta -->
+        <rect
+          [attr.x]="c.goalBoxX"
+          [attr.y]="c.goalBoxY"
+          [attr.width]="c.goalBoxW"
+          [attr.height]="c.goalBoxH"
+          rx="4"
+          fill="#191920"
+          stroke="rgba(255,255,255,0.22)"
+        />
+        <text
+          [attr.x]="c.goalBoxX + c.goalBoxW / 2"
+          [attr.y]="c.goalBoxY + c.goalBoxH / 2"
+          dominant-baseline="central"
+          text-anchor="middle"
+          fill="#F4F4F7"
+          font-family="JetBrains Mono, monospace"
+          [attr.font-size]="c.goalFont"
+          font-weight="600"
+        >
+          {{ c.goalLabel }}
+        </text>
+
+        <!-- Ponto Hoje -->
+        <circle
+          [attr.cx]="c.todayPt.x"
+          [attr.cy]="c.todayPt.y"
+          [attr.r]="c.dotR"
+          fill="#F4F4F7"
+          stroke="#08080A"
+          stroke-width="2.2"
+        />
+
+        <!-- Ponto e callout de Menor saldo -->
+        <circle
+          [attr.cx]="c.minPt.x"
+          [attr.cy]="c.minPt.y"
+          [attr.r]="c.dotR"
+          [attr.fill]="c.minColor"
+          stroke="#08080A"
+          stroke-width="2.2"
+        />
+        <rect
+          [attr.x]="c.minBoxX"
+          [attr.y]="c.minBoxY"
+          [attr.width]="c.minBoxW"
+          [attr.height]="c.minBoxH"
+          rx="4"
+          fill="#191920"
+          [attr.stroke]="c.minColor"
+          stroke-opacity="0.55"
+        />
+        <text
+          [attr.x]="c.minBoxX + c.minBoxW / 2"
+          [attr.y]="c.minBoxY + c.minBoxH / 2"
+          dominant-baseline="central"
+          text-anchor="middle"
+          [attr.fill]="c.minColor"
+          font-family="JetBrains Mono, monospace"
+          [attr.font-size]="c.minFont"
+          font-weight="600"
+        >
+          {{ c.minText }}
+        </text>
+
+        <!-- Camada de inspeção (hover desktop / toque mobile) -->
+        @if (activePoint(); as pt) {
+          <g>
+            <line
+              [attr.x1]="pt.x"
+              [attr.y1]="c.padT"
+              [attr.x2]="pt.x"
+              [attr.y2]="c.baseY"
+              stroke="rgba(244,244,247,0.45)"
+              stroke-dasharray="3 3"
+              stroke-width="1.2"
+            />
+            <circle
+              [attr.cx]="pt.x"
+              [attr.cy]="pt.y"
+              [attr.r]="c.isCompact ? 11 : 9"
+              fill="#F4F4F7"
+              fill-opacity="0.16"
+            />
+            <circle
+              [attr.cx]="pt.x"
+              [attr.cy]="pt.y"
+              [attr.r]="c.isCompact ? 6 : 5"
+              fill="#F4F4F7"
+              stroke="#08080A"
+              stroke-width="2.2"
+            />
+          </g>
+        }
+
+        <!-- Eixo X -->
+        @for (t of c.xTicks; track $index) {
+          <text
+            [attr.x]="t.x"
+            [attr.y]="c.H - 10"
+            [attr.text-anchor]="t.anchor"
+            [attr.fill]="t.isToday ? '#F4F4F7' : '#9494A3'"
+            [attr.font-weight]="t.isToday ? '700' : '500'"
+            font-family="JetBrains Mono, monospace"
+            [attr.font-size]="c.axisFont"
+          >
+            {{ t.label }}
+          </text>
+        }
+      </svg>
+
+      <!-- Tooltip flutuante apenas no Desktop -->
+      @if (desktopTooltip(); as tt) {
+        <div
+          class="hidden md:block pointer-events-none absolute top-2 z-40 min-w-[196px] max-w-[240px] rounded-md border border-line-strong bg-surface-elevated/95 px-3 py-2.5 shadow-overlay text-xs"
+          [style.left.px]="tt.left"
+        >
+          <div class="flex items-center justify-between gap-2 font-mono text-micro text-fg-muted mb-1">
+            <span>{{ tt.dateLabel }}</span>
+            <span>{{ tt.tag }}</span>
+          </div>
+          <strong class="block font-mono tabular-nums text-[15px] font-bold" [class]="tt.balanceTone">
+            {{ tt.balance }}
+          </strong>
+          <span class="mt-1 block text-micro text-fg-secondary truncate">{{ tt.meta }}</span>
+        </div>
+      }
+    } @else {
+      <div class="flex h-[244px] items-center justify-center text-xs text-fg-muted">
+        Sem dados de projeção disponíveis para este período.
+      </div>
+    }
+  </div>
+</ob-card>

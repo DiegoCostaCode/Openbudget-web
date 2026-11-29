@@ -1,0 +1,52 @@
+<nav
+  class="md:hidden fixed inset-x-0 bottom-0 z-30 grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2 border-t border-line-strong bg-surface/95 backdrop-blur-md px-4 pt-2 pb-[calc(8px+env(safe-area-inset-bottom,0px))]"
+  aria-label="Navegação principal mobile"
+>
+  <button
+    type="button"
+    (click)="selectTab('inicio')"
+    [attr.aria-current]="activeTab() === 'inicio' ? 'page' : null"
+    class="flex flex-col items-center justify-center gap-0.5 min-h-12 rounded-md px-1.5 py-1 text-micro font-semibold cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+    [class.text-fg]="activeTab() === 'inicio'"
+    [class.bg-tint-selected]="activeTab() === 'inicio'"
+    [class.text-fg-muted]="activeTab() !== 'inicio'"
+  >
+    <lucide-icon name="layout-grid" class="size-[18px]" [strokeWidth]="2" />
+    <span>Início</span>
+  </button>
+
+  <button
+    type="button"
+    (click)="selectTab('extrato')"
+    [attr.aria-current]="activeTab() === 'extrato' ? 'page' : null"
+    class="flex flex-col items-center justify-center gap-0.5 min-h-12 rounded-md px-1.5 py-1 text-micro font-semibold cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+    [class.text-fg]="activeTab() === 'extrato'"
+    [class.bg-tint-selected]="activeTab() === 'extrato'"
+    [class.text-fg-muted]="activeTab() !== 'extrato'"
+  >
+    <lucide-icon name="list" class="size-[18px]" [strokeWidth]="2" />
+    <span>Extrato</span>
+  </button>
+
+  <button
+    type="button"
+    (click)="selectTab('fixas')"
+    [attr.aria-current]="activeTab() === 'fixas' ? 'page' : null"
+    class="flex flex-col items-center justify-center gap-0.5 min-h-12 rounded-md px-1.5 py-1 text-micro font-semibold cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+    [class.text-fg]="activeTab() === 'fixas'"
+    [class.bg-tint-selected]="activeTab() === 'fixas'"
+    [class.text-fg-muted]="activeTab() !== 'fixas'"
+  >
+    <lucide-icon name="repeat" class="size-[18px]" [strokeWidth]="2" />
+    <span>Fixas</span>
+  </button>
+
+  <button
+    type="button"
+    (click)="newTransaction.emit()"
+    aria-label="Novo lançamento"
+    class="inline-flex size-12 items-center justify-center rounded-md border border-accent bg-accent text-on-accent cursor-pointer transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+  >
+    <lucide-icon name="plus" class="size-5" [strokeWidth]="2.5" />
+  </button>
+</nav>

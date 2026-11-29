@@ -1,26 +1,75 @@
-<div class="flex items-center gap-3 min-w-0">
-  <ob-icon-box [type]="transaction().type" />
-  <div class="min-w-0 truncate">
-    <span
-      class="block text-xs font-bold truncate"
-      [class.text-fg]="isIncome()"
-      [class.text-fg-secondary]="!isIncome()"
-    >
-      {{ transaction().description }}
-    </span>
-    @if (transaction().category?.name) {
-      <span class="block text-micro uppercase text-fg-subtle truncate">
-        {{ transaction().category?.name }}
-      </span>
-    }
+<div
+  class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 md:gap-3 rounded-md border border-line bg-surface p-3 md:px-3 md:py-2.5 transition-colors hover:border-line-strong"
+>
+  <!-- Linha 1 (Mobile) / Esquerda (Desktop): Ícone + Descrição + Categoria -->
+  <div class="flex items-center gap-3 min-w-0 flex-1">
+    <ob-icon-box [type]="transaction().type" />
+    <div class="min-w-0 flex-1">
+      <div class="text-sm font-semibold text-fg truncate">
+        {{ transaction().description }}
+      </div>
+      <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
+        <span>{{ transaction().category?.name || 'Sem categoria' }}</span>
+      </div>
+    </div>
   </div>
-</div>
 
-<div class="flex items-center gap-3 shrink-0">
-  <ob-money
-    [amount]="transaction().amount"
-    [variant]="isIncome() ? 'income' : 'expense'"
-    class="text-xs shrink-0"
-  />
-  <span class="text-micro uppercase text-fg-subtle">[ EDITAR ]</span>
+  <!-- Linha 2 (Mobile) / Direita (Desktop): Valor + Ações -->
+  <div
+    class="flex items-center justify-between md:justify-end flex-wrap gap-2.5 pt-2.5 md:pt-0 border-t md:border-t-0 border-line-faint shrink-0"
+  >
+    <ob-money
+      [amount]="transaction().amount"
+      [variant]="isIncome() ? 'income' : 'expense'"
+      class="text-sm"
+    />
+
+    <div class="inline-flex items-center gap-1.5 shrink-0">
+      @if (confirmingDelete()) {
+        <button
+          type="button"
+          obButton
+          variant="danger"
+          size="sm"
+          [disabled]="deleting()"
+          (click)="onConfirmDelete($event)"
+        >
+          Confirmar
+        </button>
+        <button
+          type="button"
+          obButton
+          variant="subtle"
+          size="sm"
+          [disabled]="deleting()"
+          (click)="onCancelDelete($event)"
+        >
+          Cancelar
+        </button>
+      } @else {
+        <button
+          type="button"
+          obButton
+          variant="ghost"
+          size="sm"
+          (click)="onEdit($event)"
+          [attr.aria-label]="'Editar ' + transaction().description"
+        >
+          <lucide-icon name="pencil" class="size-3.5" [strokeWidth]="2" />
+          <span class="hidden sm:inline">Editar</span>
+        </button>
+        <button
+          type="button"
+          obButton
+          variant="subtle"
+          size="sm"
+          class="!px-2"
+          (click)="onAskDelete($event)"
+          [attr.aria-label]="'Excluir ' + transaction().description"
+        >
+          <lucide-icon name="trash-2" class="size-3.5" [strokeWidth]="2" />
+        </button>
+      }
+    </div>
+  </div>
 </div>

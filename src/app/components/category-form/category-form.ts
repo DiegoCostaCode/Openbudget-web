@@ -3,14 +3,13 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Categories } from '../../services/categories';
 import { Toast } from '../../services/toast';
 import { CategoryDTO } from '../../models/categories';
-import { ObPanel } from '../../ui/components/ob-panel/ob-panel';
-import { ObPanelBar } from '../../ui/components/ob-panel-bar/ob-panel-bar';
+import { ObModal } from '../../ui/components/ob-modal/ob-modal';
 import { ObButton } from '../../ui/primitives/ob-button/ob-button';
 
 @Component({
   selector: 'app-category-form',
   standalone: true,
-  imports: [ReactiveFormsModule, ObPanel, ObPanelBar, ObButton],
+  imports: [ReactiveFormsModule, ObModal, ObButton],
   templateUrl: './category-form.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -35,7 +34,7 @@ export class CategoryForm {
       return;
     }
 
-    const rawName = this.form.value.name?.trim().toUpperCase();
+    const rawName = this.form.value.name?.trim();
     if (!rawName || rawName.length < 3 || rawName.length > 20) {
       this.form.get('name')?.setErrors({ invalidLength: true });
       return;
@@ -47,17 +46,17 @@ export class CategoryForm {
     this.categoriesService.create(rawName).subscribe({
       next: (created) => {
         this.isLoading.set(false);
-        this.toast.success(`Categoria '${created.name}' criada com sucesso.`, 'SUCESSO // POST /CATEGORY/');
+        this.toast.success(`Categoria "${created.name}" criada.`, 'Categoria criada');
         this.saved.emit(created);
       },
       error: (err) => {
         this.isLoading.set(false);
         const msg =
           err?.status === 409
-            ? 'ERRO // CATEGORIA JÁ EXISTE'
-            : 'FALHA AO SALVAR CATEGORIA';
+            ? 'Já existe uma categoria com esse nome.'
+            : 'Não foi possível salvar a categoria.';
         this.errorMessage.set(msg);
-        this.toast.error(msg, 'FALHA // POST /CATEGORY/');
+        this.toast.error(msg);
       },
     });
   }

@@ -1,23 +1,23 @@
 <div
+  class="inline-flex items-center gap-0.5 rounded-md border border-line-strong bg-surface-sunken p-0.5"
   role="radiogroup"
-  class="inline-flex border border-line-strong bg-surface-sunken"
+  [attr.aria-label]="ariaLabel()"
 >
-  @for (option of options(); track option) {
+  @for (opt of options(); track opt) {
     <button
       type="button"
       role="radio"
-      [attr.aria-checked]="value() === option"
-      [attr.data-interactive]="true"
-      (click)="select(option)"
-      class="px-4 py-1.5 text-xs border-r border-line-strong last:border-r-0 transition-colors uppercase cursor-pointer"
-      [class.bg-accent]="value() === option"
-      [class.font-bold]="value() === option"
-      [class.text-on-accent]="value() === option"
-      [class.text-fg-muted]="value() !== option"
-      [class.hover:bg-tint-fill]="value() !== option"
-      [class.hover:text-fg]="value() !== option"
+      [attr.aria-checked]="value() === opt"
+      (click)="select(opt)"
+      class="min-h-[34px] md:min-h-[28px] rounded-sm px-2.5 py-1 font-mono text-xs font-semibold transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+      [class.bg-surface-elevated]="value() === opt"
+      [class.text-fg]="value() === opt"
+      [class.bg-transparent]="value() !== opt"
+      [class.text-fg-muted]="value() !== opt"
+      [class.hover:text-fg]="value() !== opt"
+      [class.hover:bg-tint-hover]="value() !== opt"
     >
-      {{ option }}
+      {{ opt }}
     </button>
   }
 </div>

@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { LucideAngularModule } from 'lucide-angular';
 import { Transactions } from '../../services/transactions';
 import { Recurrences } from '../../services/recurrences';
 import { Categories } from '../../services/categories';
@@ -16,22 +17,22 @@ import { Toast } from '../../services/toast';
 import { CategoryDTO } from '../../models/categories';
 import { TransactionDTO } from '../../models/transactions';
 import { TransactionFrequency } from '../../models/recurrences';
+import { ObModal } from '../../ui/components/ob-modal/ob-modal';
 import { ObButton } from '../../ui/primitives/ob-button/ob-button';
 import { ObCheckbox } from '../../ui/primitives/ob-checkbox/ob-checkbox';
-import { ObPanel } from '../../ui/components/ob-panel/ob-panel';
-import { ObPanelBar } from '../../ui/components/ob-panel-bar/ob-panel-bar';
 import { ObCurrencyInput } from '../../ui/primitives/ob-currency-input/ob-currency-input';
 import { CategoryForm } from '../category-form/category-form';
+import { getTodayIso } from '../../ui/utils/formatters';
 
 @Component({
   selector: 'app-transaction-form',
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    LucideAngularModule,
+    ObModal,
     ObButton,
     ObCheckbox,
-    ObPanel,
-    ObPanelBar,
     ObCurrencyInput,
     CategoryForm,
   ],
@@ -65,11 +66,16 @@ export class TransactionForm implements OnInit {
   errorMessage = signal<string | null>(null);
 
   isEditMode = computed(() => !!this.transaction());
+  modalTitle = computed(() => {
+    if (this.isEditMode()) return 'Editar lançamento';
+    return this.isRecurring() ? 'Nova recorrência' : 'Novo lançamento';
+  });
 
   ngOnInit(): void {
     const tx = this.transaction();
-    const defaultDate = tx?.transactionDate || this.initialDate() || this.getTodayString();
-    const defaultType = (tx?.type?.toUpperCase() as 'INCOME' | 'EXPENSE') || this.initialType() || 'EXPENSE';
+    const defaultDate = tx?.transactionDate || this.initialDate() || getTodayIso();
+    const defaultType =
+      (tx?.type?.toUpperCase() as 'INCOME' | 'EXPENSE') || this.initialType() || 'EXPENSE';
     this.selectedType.set(defaultType);
 
     if (tx) {
@@ -83,10 +89,7 @@ export class TransactionForm implements OnInit {
       amount: [tx?.amount ?? null, [Validators.required, Validators.min(0.01)]],
       transactionDate: [defaultDate, [Validators.required]],
       frequency: ['MONTHLY', [Validators.required]],
-      occurrences: [
-        null,
-        [Validators.min(2), Validators.max(999), Validators.pattern(/^\d+$/)],
-      ],
+      occurrences: [null, [Validators.min(2), Validators.max(999), Validators.pattern(/^\d+$/)]],
       category: [tx?.category?.name || ''],
     });
 
@@ -138,14 +141,14 @@ export class TransactionForm implements OnInit {
     this.transactionsService.deleteTransaction(tx.id).subscribe({
       next: () => {
         this.isSubmitting.set(false);
-        this.toast.info(`Transação '${tx.description}' excluída.`, 'INFO // DELETE /TRANSACTION/');
+        this.toast.info(`Lançamento "${tx.description}" removido.`, 'Lançamento removido');
         this.deleted.emit();
       },
       error: (err) => {
         this.isSubmitting.set(false);
         this.confirmingDelete.set(false);
-        this.errorMessage.set('FALHA AO EXCLUIR TRANSAÇÃO');
-        this.toast.error('Não foi possível excluir a transação.', 'FALHA // DELETE /TRANSACTION/');
+        this.errorMessage.set('Não foi possível excluir o lançamento.');
+        this.toast.error('Não foi possível excluir o lançamento.');
         console.error(err);
       },
     });
@@ -177,15 +180,15 @@ export class TransactionForm implements OnInit {
           next: () => {
             this.isSubmitting.set(false);
             this.toast.success(
-              `Transação '${val.description.trim()}' atualizada com sucesso.`,
-              'SUCESSO // PUT /TRANSACTION/'
+              `Lançamento "${val.description.trim()}" atualizado.`,
+              'Lançamento atualizado'
             );
             this.saved.emit();
           },
           error: (err) => {
             this.isSubmitting.set(false);
-            this.errorMessage.set('FALHA AO ATUALIZAR TRANSAÇÃO');
-            this.toast.error('Não foi possível atualizar a transação.', 'FALHA // PUT /TRANSACTION/');
+            this.errorMessage.set('Não foi possível atualizar o lançamento.');
+            this.toast.error('Não foi possível atualizar o lançamento.');
             console.error(err);
           },
         });
@@ -211,15 +214,15 @@ export class TransactionForm implements OnInit {
           next: () => {
             this.isSubmitting.set(false);
             this.toast.success(
-              `Recorrência '${val.description.trim()}' registrada com sucesso.`,
-              'SUCESSO // POST /RECURRENCE/'
+              `Recorrência "${val.description.trim()}" criada.`,
+              'Recorrência salva'
             );
             this.saved.emit();
           },
           error: (err) => {
             this.isSubmitting.set(false);
-            this.errorMessage.set('FALHA AO SALVAR RECORRÊNCIA');
-            this.toast.error('Não foi possível registrar a recorrência.', 'FALHA // POST /RECURRENCE/');
+            this.errorMessage.set('Não foi possível salvar a recorrência.');
+            this.toast.error('Não foi possível salvar a recorrência.');
             console.error(err);
           },
         });
@@ -238,25 +241,17 @@ export class TransactionForm implements OnInit {
         next: () => {
           this.isSubmitting.set(false);
           this.toast.success(
-            `Transação '${val.description.trim()}' registrada com sucesso.`,
-            'SUCESSO // POST /TRANSACTION/'
+            `Lançamento "${val.description.trim()}" adicionado.`,
+            'Lançamento salvo'
           );
           this.saved.emit();
         },
         error: (err) => {
           this.isSubmitting.set(false);
-          this.errorMessage.set('FALHA AO SALVAR TRANSAÇÃO');
-          this.toast.error('Não foi possível registrar a transação.', 'FALHA // POST /TRANSACTION/');
+          this.errorMessage.set('Não foi possível salvar o lançamento.');
+          this.toast.error('Não foi possível salvar o lançamento.');
           console.error(err);
         },
       });
-  }
-
-  private getTodayString(): string {
-    const now = new Date();
-    const yyyy = now.getFullYear();
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const dd = String(now.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
   }
 }

@@ -1,0 +1,342 @@
+<div class="flex flex-col gap-3.5">
+  @if (showHeader() && activeView() === 'LIST') {
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="min-w-0">
+        <h2 class="text-[15px] font-bold tracking-tight text-fg">Contas fixas e recorrências</h2>
+        <p class="text-xs text-fg-muted">Projetadas automaticamente nos próximos meses</p>
+      </div>
+      <button
+        type="button"
+        obButton
+        variant="primary"
+        size="sm"
+        class="min-h-10 md:min-h-8"
+        (click)="createNewRecurrence.emit()"
+      >
+        <lucide-icon name="plus" class="size-3.5" [strokeWidth]="2.25" />
+        <span>Nova fixa</span>
+      </button>
+    </div>
+  }
+
+  @if (activeView() === 'LIST') {
+    <!-- Resumo Mensal: 3 linhas horizontais no Mobile, 3 colunas no Desktop -->
+    <div
+      class="overflow-hidden rounded-md border border-line bg-surface-sunken divide-y divide-line-faint md:overflow-visible md:border-0 md:bg-transparent md:divide-y-0 md:grid md:grid-cols-3 md:gap-2.5"
+    >
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-3 py-2.5 md:block md:rounded-md md:border md:border-line md:bg-surface-sunken md:px-3 md:py-2.5"
+      >
+        <span class="text-[13px] md:text-xs text-fg-muted">Entradas fixas / mês</span>
+        <strong
+          class="ml-auto md:ml-0 md:mt-0.5 block font-mono tabular-nums whitespace-nowrap text-sm font-semibold text-positive text-right md:text-left"
+        >
+          {{ formattedMonthlyIn() }}
+        </strong>
+      </div>
+
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-3 py-2.5 md:block md:rounded-md md:border md:border-line md:bg-surface-sunken md:px-3 md:py-2.5"
+      >
+        <span class="text-[13px] md:text-xs text-fg-muted">Saídas fixas / mês</span>
+        <strong
+          class="ml-auto md:ml-0 md:mt-0.5 block font-mono tabular-nums whitespace-nowrap text-sm font-semibold text-fg-secondary text-right md:text-left"
+        >
+          {{ formattedMonthlyOut() }}
+        </strong>
+      </div>
+
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-3 py-2.5 md:block md:rounded-md md:border md:border-line md:bg-surface-sunken md:px-3 md:py-2.5"
+      >
+        <span class="text-[13px] md:text-xs text-fg-muted">Saldo fixo mensal</span>
+        <strong
+          class="ml-auto md:ml-0 md:mt-0.5 block font-mono tabular-nums whitespace-nowrap text-sm font-semibold text-right md:text-left"
+          [class.text-positive]="monthlyNet() >= 0"
+          [class.text-danger]="monthlyNet() < 0"
+        >
+          {{ formattedMonthlyNet() }}
+        </strong>
+      </div>
+    </div>
+
+    <!-- Lista de Recorrências -->
+    <div class="flex flex-col gap-2">
+      @if (isLoading()) {
+        <p class="py-6 text-center text-sm text-fg-muted">Carregando recorrências...</p>
+      } @else if (recurrences().length === 0) {
+        <div class="flex flex-col items-center gap-1.5 py-6 px-3 text-center">
+          <p class="text-sm font-semibold text-fg">Nenhuma recorrência cadastrada</p>
+          <p class="text-xs text-fg-muted max-w-[40ch]">
+            Adicione salário, aluguel ou faturas fixas para projetar os próximos meses automaticamente.
+          </p>
+        </div>
+      } @else {
+        @for (rec of recurrences(); track rec.id) {
+          <div
+            class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 md:gap-3 rounded-md border border-line bg-surface-sunken p-3"
+          >
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <ob-icon-box [type]="rec.type" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-sm font-semibold text-fg truncate">{{ rec.description }}</span>
+                  <ob-badge variant="warning" size="xs">{{ getFrequencyLabel(rec.frequency) }}</ob-badge>
+                </div>
+                <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
+                  @if (rec.category?.name) {
+                    <span>{{ rec.category?.name }}</span>
+                    <span>·</span>
+                  }
+                  <span class="font-mono tabular-nums">Início {{ formatDate(rec.startDate) }}</span>
+                  <span>·</span>
+                  <span>{{ rec.occurrences ? (rec.occurrences + 'x') : 'Contínua' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="flex items-center justify-between md:justify-end flex-wrap gap-2.5 pt-2.5 md:pt-0 border-t md:border-t-0 border-line-faint shrink-0"
+            >
+              <ob-money
+                [amount]="rec.amount"
+                [variant]="rec.type === 'INCOME' ? 'income' : 'expense'"
+                class="text-sm"
+              />
+
+              <div class="inline-flex items-center gap-1.5 shrink-0">
+                @if (confirmingDeleteId() === rec.id) {
+                  <button
+                    type="button"
+                    obButton
+                    variant="danger"
+                    size="sm"
+                    [disabled]="isSubmitting()"
+                    (click)="confirmDelete(rec)"
+                  >
+                    Excluir
+                  </button>
+                  <button
+                    type="button"
+                    obButton
+                    variant="subtle"
+                    size="sm"
+                    [disabled]="isSubmitting()"
+                    (click)="cancelDelete()"
+                  >
+                    Cancelar
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    obButton
+                    variant="ghost"
+                    size="sm"
+                    (click)="openEdit(rec)"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    obButton
+                    variant="subtle"
+                    size="sm"
+                    class="!px-2"
+                    (click)="askDelete(rec.id)"
+                    [attr.aria-label]="'Remover ' + rec.description"
+                  >
+                    <lucide-icon name="trash-2" class="size-3.5" [strokeWidth]="2" />
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  }
+
+  <!-- Modo Edição de Recorrência -->
+  @if (activeView() === 'EDIT') {
+    <form [formGroup]="editForm" (ngSubmit)="submitEdit()" class="flex flex-col gap-3.5">
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-line-faint">
+        <h3 class="text-sm font-bold text-fg">Editar recorrência</h3>
+        <button type="button" obButton variant="subtle" size="sm" (click)="backToList()">
+          Voltar à lista
+        </button>
+      </div>
+
+      <!-- Tipo -->
+      <div>
+        <span class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+          Tipo de movimentação
+        </span>
+        <div class="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de recorrência">
+          <button
+            type="button"
+            [attr.aria-pressed]="selectedEditType() === 'EXPENSE'"
+            (click)="setEditType('EXPENSE')"
+            class="flex h-11 items-center justify-center gap-2 rounded-md border text-sm font-semibold transition-colors cursor-pointer"
+            [class.border-line-heavy]="selectedEditType() === 'EXPENSE'"
+            [class.bg-surface-elevated]="selectedEditType() === 'EXPENSE'"
+            [class.text-fg]="selectedEditType() === 'EXPENSE'"
+            [class.border-line-strong]="selectedEditType() !== 'EXPENSE'"
+            [class.bg-surface-sunken]="selectedEditType() !== 'EXPENSE'"
+            [class.text-fg-muted]="selectedEditType() !== 'EXPENSE'"
+          >
+            <lucide-icon name="arrow-up-right" class="size-4" [strokeWidth]="2.2" />
+            <span>Saída</span>
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="selectedEditType() === 'INCOME'"
+            (click)="setEditType('INCOME')"
+            class="flex h-11 items-center justify-center gap-2 rounded-md border text-sm font-semibold transition-colors cursor-pointer"
+            [class.border-positive-border]="selectedEditType() === 'INCOME'"
+            [class.bg-positive-dim]="selectedEditType() === 'INCOME'"
+            [class.text-positive]="selectedEditType() === 'INCOME'"
+            [class.border-line-strong]="selectedEditType() !== 'INCOME'"
+            [class.bg-surface-sunken]="selectedEditType() !== 'INCOME'"
+            [class.text-fg-muted]="selectedEditType() !== 'INCOME'"
+          >
+            <lucide-icon name="arrow-down-left" class="size-4" [strokeWidth]="2.2" />
+            <span>Entrada</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Descrição -->
+      <div>
+        <label class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+          Descrição <span class="text-warning">*</span>
+        </label>
+        <input
+          formControlName="description"
+          type="text"
+          maxlength="255"
+          class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 text-base text-fg placeholder:text-fg-subtle focus:border-line-heavy focus:outline-none"
+          [class.border-danger]="editForm.get('description')?.invalid && editForm.get('description')?.touched"
+        />
+        @if (editForm.get('description')?.invalid && editForm.get('description')?.touched) {
+          <p class="mt-1.5 text-xs text-danger">Informe uma descrição (máximo 255 caracteres).</p>
+        }
+      </div>
+
+      <!-- Valor e Data de início -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+            Valor (R$) <span class="text-warning">*</span>
+          </label>
+          <input
+            formControlName="amount"
+            type="text"
+            inputmode="numeric"
+            obCurrencyInput
+            placeholder="0,00"
+            class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 font-mono tabular-nums text-base text-fg placeholder:text-fg-subtle focus:border-line-heavy focus:outline-none"
+            [class.border-danger]="editForm.get('amount')?.invalid && editForm.get('amount')?.touched"
+          />
+          @if (editForm.get('amount')?.invalid && editForm.get('amount')?.touched) {
+            <p class="mt-1.5 text-xs text-danger">Informe um valor maior que zero.</p>
+          }
+        </div>
+
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+            Data de início <span class="text-warning">*</span>
+          </label>
+          <input
+            formControlName="startDate"
+            type="date"
+            class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 font-mono tabular-nums text-base text-fg focus:border-line-heavy focus:outline-none"
+            [class.border-danger]="editForm.get('startDate')?.invalid && editForm.get('startDate')?.touched"
+          />
+          @if (editForm.get('startDate')?.invalid && editForm.get('startDate')?.touched) {
+            <p class="mt-1.5 text-xs text-danger">Informe a data de início.</p>
+          }
+        </div>
+      </div>
+
+      <!-- Frequência e Ocorrências -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-secondary">Frequência</label>
+          <select
+            formControlName="frequency"
+            class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 text-base text-fg focus:border-line-heavy focus:outline-none"
+          >
+            <option value="MONTHLY">Mensal</option>
+            <option value="WEEKLY">Semanal</option>
+            <option value="DAILY">Diária</option>
+            <option value="YEARLY">Anual</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-secondary">Ocorrências</label>
+          <input
+            formControlName="occurrences"
+            type="number"
+            min="2"
+            max="999"
+            step="1"
+            placeholder="Vazio = contínua"
+            class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 font-mono tabular-nums text-base text-fg placeholder:text-fg-subtle focus:border-line-heavy focus:outline-none"
+            [class.border-danger]="editForm.get('occurrences')?.invalid && editForm.get('occurrences')?.touched"
+          />
+          @if (editForm.get('occurrences')?.invalid && editForm.get('occurrences')?.touched) {
+            <p class="mt-1.5 text-xs text-danger">Informe entre 2 e 999, ou deixe vazio.</p>
+          }
+        </div>
+      </div>
+
+      <!-- Categoria -->
+      <div>
+        <div class="mb-1.5 flex items-center justify-between gap-2">
+          <label class="text-xs font-semibold text-fg-secondary">Categoria (opcional)</label>
+          <button
+            type="button"
+            obButton
+            variant="subtle"
+            size="sm"
+            (click)="openNewCategoryModal()"
+          >
+            + Nova categoria
+          </button>
+        </div>
+        <select
+          formControlName="category"
+          class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 text-base text-fg focus:border-line-heavy focus:outline-none"
+        >
+          <option value="">Sem categoria</option>
+          @for (cat of categories(); track cat.id) {
+            <option [value]="cat.name">{{ cat.name }}</option>
+          }
+        </select>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="rounded-md border border-danger-border bg-danger-dim px-3 py-2.5 text-xs text-danger" role="alert">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-line-faint">
+        <button type="button" obButton variant="ghost" size="md" (click)="backToList()">
+          Cancelar
+        </button>
+        <button type="submit" obButton variant="primary" size="md" [disabled]="isSubmitting()">
+          {{ isSubmitting() ? 'Salvando...' : 'Salvar alterações' }}
+        </button>
+      </div>
+    </form>
+  }
+</div>
+
+@if (showCategoryModal()) {
+  <app-category-form
+    (saved)="onCategorySaved($event)"
+    (cancelled)="onCategoryCancelled()"
+  />
+}

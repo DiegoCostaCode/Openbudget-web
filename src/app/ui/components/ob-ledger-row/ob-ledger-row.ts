@@ -1,24 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { LucideAngularModule } from 'lucide-angular';
 import { DaySnapshotDTO } from '../../../models/transactions';
+import { ObMoney, MoneyVariant } from '../../primitives/ob-money/ob-money';
 import { ObDate } from '../../primitives/ob-date/ob-date';
-import { ObMoney } from '../../primitives/ob-money/ob-money';
-import { ObMarker } from '../../primitives/ob-marker/ob-marker';
+import { formatBRLAbs } from '../../utils/formatters';
 
 @Component({
   selector: 'ob-ledger-row',
   standalone: true,
-  imports: [ObDate, ObMoney, ObMarker],
+  imports: [LucideAngularModule, ObMoney, ObDate],
   templateUrl: './ob-ledger-row.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    role: 'button',
-    tabindex: '0',
-    '[attr.aria-expanded]': 'isExpanded()',
-    '[attr.data-interactive]': 'true',
-    '[class]': 'hostClasses()',
-    '(click)': 'toggle.emit()',
-    '(keydown.enter)': 'toggle.emit(); $event.preventDefault()',
-    '(keydown.space)': 'toggle.emit(); $event.preventDefault()',
+    class: 'block',
   },
 })
 export class ObLedgerRow {
@@ -26,39 +20,64 @@ export class ObLedgerRow {
   isToday = input(false);
   isFuture = input(false);
   isExpanded = input(false);
+  reserveGoal = input<number>(5000);
 
-  toggle = output<void>();
+  toggled = output<void>();
 
-  protected txCount = computed(() => this.day().transactions?.length ?? 0);
+  protected transactions = computed(() => this.day().transactions || []);
+  protected isEmpty = computed(() => this.transactions().length === 0);
+  protected isDanger = computed(() => this.day().balance < 0);
 
-  protected incomeTotal = computed(() => {
-    const txs = this.day().transactions || [];
-    return txs
+  protected totalInflow = computed(() =>
+    this.transactions()
       .filter((t) => t.type?.toUpperCase() === 'INCOME')
-      .reduce((sum, t) => sum + (t.amount || 0), 0);
-  });
+      .reduce((sum, t) => sum + (t.amount || 0), 0)
+  );
 
-  protected expenseTotal = computed(() => {
-    const txs = this.day().transactions || [];
-    return txs
+  protected totalOutflow = computed(() =>
+    this.transactions()
       .filter((t) => t.type?.toUpperCase() === 'EXPENSE')
-      .reduce((sum, t) => sum + (t.amount || 0), 0);
+      .reduce((sum, t) => sum + (t.amount || 0), 0)
+  );
+
+  protected netDelta = computed(
+    () => Math.round((this.totalInflow() - this.totalOutflow()) * 100) / 100
+  );
+
+  protected mobileDeltaText = computed(() => {
+    const net = this.netDelta();
+    if (net > 0) return `+ ${formatBRLAbs(net)}`;
+    if (net < 0) return `- ${formatBRLAbs(net)}`;
+    return '—';
   });
 
-  protected netDelta = computed(() => this.incomeTotal() - this.expenseTotal());
+  protected balanceVariant = computed<MoneyVariant>(() => {
+    const bal = this.day().balance;
+    if (bal < 0) return 'balance-danger';
+    if (bal < this.reserveGoal() && this.isFuture()) return 'balance-warning';
+    return 'balance';
+  });
 
-  protected hostClasses = computed(() => {
+  protected previewText = computed(() =>
+    this.transactions()
+      .map((t) => t.description)
+      .slice(0, 2)
+      .join(', ')
+  );
+
+  protected rowClasses = computed(() => {
     const base =
-      'flex items-center justify-between border p-3 md:grid md:grid-cols-12 md:border-0 md:border-l-4 md:py-3 md:pl-5 md:pr-6 text-xs cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg ';
-    if (this.isToday()) {
-      return (
-        base +
-        'border-line-strong border-l-4 border-l-accent bg-tint-fill md:bg-tint-selected md:relative md:z-10'
-      );
+      'w-full border-0 border-l-[3px] text-left grid items-center cursor-pointer transition-colors duration-150 ' +
+      'grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 py-3.5 pr-4 pl-[13px] ' +
+      'md:grid-cols-[125px_minmax(180px,1fr)_128px_128px_140px] md:gap-3 md:py-3 md:pr-5 md:pl-[17px] ' +
+      'text-sm focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-fg';
+
+    if (this.isDanger()) {
+      return `${base} border-l-danger bg-danger-dim/40 hover:bg-danger-dim/60`;
     }
-    return (
-      base +
-      'border-line-faint bg-surface hover:border-line-strong md:border-l-transparent md:bg-transparent md:hover:bg-tint-hover'
-    );
+    if (this.isToday()) {
+      return `${base} border-l-positive bg-positive-dim/40 hover:bg-positive-dim/60`;
+    }
+    return `${base} border-l-transparent bg-transparent hover:bg-tint-hover`;
   });
 }

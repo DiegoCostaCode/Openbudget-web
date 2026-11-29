@@ -2,162 +2,199 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  OnDestroy,
-  OnInit,
   QueryList,
   ViewChild,
   ViewChildren,
   computed,
+  effect,
   input,
   output,
   signal,
-  AfterViewInit,
 } from '@angular/core';
+import { LucideAngularModule } from 'lucide-angular';
 import { DaySnapshotDTO, TransactionDTO } from '../../../models/transactions';
-import { ObPanel } from '../../components/ob-panel/ob-panel';
-import { ObPanelBar } from '../../components/ob-panel-bar/ob-panel-bar';
 import { ObLedgerRow } from '../../components/ob-ledger-row/ob-ledger-row';
 import { ObDayDetails } from '../ob-day-details/ob-day-details';
-import Scrollbar from 'smooth-scrollbar';
+import { ObButton } from '../../primitives/ob-button/ob-button';
+import {
+  formatFullDate,
+  formatRowDate,
+  getTodayIso,
+} from '../../utils/formatters';
+
+const PAGE_SIZE = 45;
 
 @Component({
   selector: 'ob-ledger',
   standalone: true,
-  imports: [ObPanel, ObPanelBar, ObLedgerRow, ObDayDetails],
+  imports: [LucideAngularModule, ObLedgerRow, ObDayDetails, ObButton],
   templateUrl: './ob-ledger.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'flex flex-col flex-1 min-h-0',
+    class: 'block',
   },
 })
-export class ObLedger implements OnInit, AfterViewInit, OnDestroy {
+export class ObLedger {
   days = input<DaySnapshotDTO[]>([]);
   period = input<string>('30D');
+  reserveGoal = input<number>(5000);
+  todayIso = input<string>(getTodayIso());
+  deletingId = input<string | null>(null);
 
   addTransaction = output<string>();
   editTransaction = output<TransactionDTO>();
+  deleteTransaction = output<TransactionDTO>();
 
   @ViewChild('scrollContainer')
-  scrollContainer!: ElementRef<HTMLDivElement>;
+  scrollContainer?: ElementRef<HTMLDivElement>;
 
   @ViewChildren('dayRowElement')
-  dayRowElements!: QueryList<ElementRef<HTMLDivElement>>;
+  dayRowElements?: QueryList<ElementRef<HTMLDivElement>>;
 
-  expandedDate = signal<string | null>(null);
-  private scrollbar: Scrollbar | null = null;
-  private mediaQueryList: MediaQueryList | null = null;
-  private readonly onMediaQueryChange = (e: MediaQueryListEvent) => {
-    if (e.matches) {
-      this.initScrollbar();
-    } else {
-      this.destroyScrollbar();
-    }
-  };
+  protected onlyActiveDays = signal<boolean>(true);
+  protected searchQuery = signal<string>('');
+  protected expandedDate = signal<string | null>(null);
+  protected pageLimit = signal<number>(PAGE_SIZE);
 
-  private todayStr = this.getTodayString();
+  private initializedTodayExpand = false;
 
-  protected periodLabel = computed(() => {
-    return this.period() || '30D';
-  });
-
-  protected syncRangeLabel = computed(() => {
-    const list = this.days();
-    if (!list || list.length === 0) return '';
-    const first = this.formatDateSlash(list[0].date);
-    const last = this.formatDateSlash(list[list.length - 1].date);
-    return `${first} ➔ ${last}`;
-  });
-
-  ngOnInit(): void {}
-
-  ngAfterViewInit(): void {
-    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      this.mediaQueryList = window.matchMedia('(min-width: 768px)');
-      if (this.mediaQueryList.matches) {
-        this.initScrollbar();
+  constructor() {
+    effect(() => {
+      const list = this.days();
+      const today = this.todayIso();
+      if (list.length > 0 && !this.initializedTodayExpand) {
+        if (list.some((d) => d.date === today)) {
+          this.expandedDate.set(today);
+          this.initializedTodayExpand = true;
+        }
       }
-      this.mediaQueryList.addEventListener?.('change', this.onMediaQueryChange);
-    } else {
-      this.initScrollbar();
-    }
-
-    this.dayRowElements.changes.subscribe(() => {
-      this.scrollbar?.update();
-      this.scrollToToday();
     });
 
-    if (this.days().length > 0) {
-      setTimeout(() => this.scrollToToday(), 100);
+    effect(() => {
+      // Ao mudar de período, reseta paginação
+      this.period();
+      this.pageLimit.set(PAGE_SIZE);
+    });
+  }
+
+  protected filteredDays = computed(() => {
+    const list = this.days();
+    const q = this.searchQuery().trim().toLowerCase();
+    const today = this.todayIso();
+    const activeOnly = this.onlyActiveDays();
+
+    return list.filter((day) => {
+      if (q) {
+        const rowDate = formatRowDate(day.date, today).toLowerCase();
+        const fullDate = formatFullDate(day.date).toLowerCase();
+        if (rowDate.includes(q) || fullDate.includes(q)) return true;
+        return (day.transactions || []).some(
+          (tx) =>
+            tx.description?.toLowerCase().includes(q) ||
+            tx.category?.name?.toLowerCase().includes(q)
+        );
+      }
+      if (activeOnly) {
+        return (day.transactions && day.transactions.length > 0) || day.date === today;
+      }
+      return true;
+    });
+  });
+
+  protected visibleDays = computed(() => this.filteredDays().slice(0, this.pageLimit()));
+  protected remainingCount = computed(() =>
+    Math.max(0, this.filteredDays().length - this.visibleDays().length)
+  );
+
+  protected countInfoText = computed(() => {
+    const total = this.filteredDays().length;
+    const shown = this.visibleDays().length;
+    const q = this.searchQuery().trim();
+    const suffix = q
+      ? ''
+      : this.onlyActiveDays()
+        ? ' com movimento'
+        : ' (com e sem movimento)';
+
+    if (total === 1) {
+      return `1 dia encontrado${suffix}`;
     }
+    return `Exibindo ${shown} de ${total} dias${suffix}`;
+  });
+
+  protected rangeInfoText = computed(() => {
+    const list = this.days();
+    if (!list || list.length === 0) return '';
+    return `${formatFullDate(list[0].date)} → ${formatFullDate(list[list.length - 1].date)}`;
+  });
+
+  protected isToday(date: string): boolean {
+    return date === this.todayIso();
   }
 
-  private initScrollbar(): void {
-    if (this.scrollbar || !this.scrollContainer?.nativeElement) return;
-    try {
-      this.scrollbar = Scrollbar.init(this.scrollContainer.nativeElement, {
-        damping: 0.08,
-        alwaysShowTracks: true,
-      });
-    } catch (e) {
-      console.warn('Smooth scrollbar fallback to native scroll', e);
-    }
+  protected isFuture(date: string): boolean {
+    return date > this.todayIso();
   }
 
-  private destroyScrollbar(): void {
-    if (this.scrollbar) {
-      this.scrollbar.destroy();
-      this.scrollbar = null;
-    }
+  protected toggleOnlyActiveDays(): void {
+    this.onlyActiveDays.update((v) => !v);
+    this.pageLimit.set(PAGE_SIZE);
   }
 
-  isToday(date: string): boolean {
-    return date === this.todayStr;
+  protected onSearchInput(event: Event): void {
+    const val = (event.target as HTMLInputElement).value ?? '';
+    this.searchQuery.set(val);
+    this.pageLimit.set(PAGE_SIZE);
   }
 
-  isFuture(date: string): boolean {
-    return date > this.todayStr;
+  protected clearSearch(): void {
+    this.searchQuery.set('');
   }
 
-  toggleDay(date: string): void {
+  protected toggleDay(date: string): void {
     this.expandedDate.update((current) => (current === date ? null : date));
-    setTimeout(() => this.scrollbar?.update(), 50);
+  }
+
+  protected loadMore(): void {
+    this.pageLimit.update((n) => n + PAGE_SIZE);
   }
 
   scrollToToday(): void {
-    const targetElement = this.dayRowElements?.find(
-      (el) => el.nativeElement.id === `ledger-day-${this.todayStr}`
-    )?.nativeElement;
+    this.focusDay(this.todayIso(), false);
+  }
 
-    if (!targetElement) return;
+  focusDay(date: string, expand = true): void {
+    const list = this.days();
+    const targetDay = list.find((d) => d.date === date);
+    if (!targetDay) return;
 
-    if (this.scrollbar && this.scrollContainer) {
-      const containerHeight = this.scrollContainer.nativeElement.clientHeight;
-      const targetTop = targetElement.offsetTop;
-      const targetHeight = targetElement.clientHeight;
-      const scrollPos = targetTop - containerHeight / 2 + targetHeight / 2;
-      this.scrollbar.scrollTo(0, Math.max(0, scrollPos), 600);
-    } else if (typeof targetElement.scrollIntoView === 'function') {
-      targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Se a busca atual esconde o dia, limpa busca
+    if (this.searchQuery().trim()) {
+      this.searchQuery.set('');
     }
-  }
+    // Se o dia não tem movimento e está filtrado, desliga filtro para exibir o dia
+    const hasTx = (targetDay.transactions?.length ?? 0) > 0;
+    if (!hasTx && date !== this.todayIso() && this.onlyActiveDays()) {
+      this.onlyActiveDays.set(false);
+    }
 
-  private getTodayString(): string {
-    const now = new Date();
-    const yyyy = now.getFullYear();
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const dd = String(now.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
-  }
+    // Garante que está dentro do pageLimit
+    const filteredIdx = this.filteredDays().findIndex((d) => d.date === date);
+    if (filteredIdx >= this.pageLimit()) {
+      this.pageLimit.set(filteredIdx + 15);
+    }
 
-  private formatDateSlash(isoDate: string): string {
-    if (!isoDate) return '';
-    const parts = isoDate.split('-');
-    if (parts.length < 3) return isoDate;
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  }
+    if (expand) {
+      this.expandedDate.set(date);
+    }
 
-  ngOnDestroy(): void {
-    this.mediaQueryList?.removeEventListener?.('change', this.onMediaQueryChange);
-    this.destroyScrollbar();
+    setTimeout(() => {
+      const targetEl = this.dayRowElements?.find(
+        (el) => el.nativeElement.id === `ledger-day-${date}`
+      )?.nativeElement;
+      if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 60);
   }
 }

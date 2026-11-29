@@ -1,0 +1,189 @@
+<section
+  class="bg-[#0A0A0E] flex flex-col justify-between border"
+  [ngClass]="{
+    'border-white/20': goalStatus() === 'HEALTHY',
+    'border-amber-500/30': goalStatus() === 'WARNING',
+    'border-red-500/40': goalStatus() === 'CRITICAL'
+  }"
+>
+  <!-- Panel Bar -->
+  <div class="bg-[#050507] border-b border-white/15 px-4 py-2 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <span
+        class="w-2 h-2 inline-block"
+        [ngClass]="{
+          'bg-white': goalStatus() === 'HEALTHY',
+          'bg-[#FBBF24]': goalStatus() === 'WARNING',
+          'bg-[#F87171] animate-ping': goalStatus() === 'CRITICAL'
+        }"
+      ></span>
+      <h2 class="text-label-caps font-label-caps text-white uppercase">
+        TERMÔMETRO DA META MENSAL
+      </h2>
+    </div>
+
+    @if (goalStatus() === 'HEALTHY') {
+      <span class="border border-emerald-500/40 bg-[#071712] px-2 py-0.5 text-micro-code font-micro-code text-[#34D399]">
+        [ STATUS: HEALTHY // {{ achievedPercent() | number:'1.0-0' }}% ATINGIDO ]
+      </span>
+    } @else if (goalStatus() === 'WARNING') {
+      <span class="border border-[#FBBF24]/40 bg-[#1A1408] px-2 py-0.5 text-micro-code font-micro-code text-[#FBBF24] font-bold uppercase">
+        [ STATUS: WARNING // META PARCIAL ]
+      </span>
+    } @else {
+      <span class="border border-[#F87171]/40 bg-[#180A0D] px-2 py-0.5 text-micro-code font-micro-code text-[#F87171] font-bold uppercase">
+        [ STATUS: CRITICAL // DÉFICIT ]
+      </span>
+    }
+  </div>
+
+  <!-- Card Content -->
+  <div class="p-4 space-y-4">
+    <!-- Top Stats Display -->
+    <div>
+      <div class="text-micro-code font-micro-code uppercase text-[#71717A] tracking-wider">
+        @if (goalStatus() === 'HEALTHY') {
+          CAIXA LIVRE ACIMA DA META
+        } @else {
+          DÉFICIT EM RELAÇÃO À META
+        }
+      </div>
+
+      <div
+        class="text-metric-display font-metric-display tabular-nums mt-1"
+        [ngClass]="{
+          'text-[#34D399]': goalStatus() === 'HEALTHY',
+          'text-[#FBBF24]': goalStatus() === 'WARNING',
+          'text-[#F87171]': goalStatus() === 'CRITICAL'
+        }"
+      >
+        @if (telemetry().freeSurplusAmount >= 0) {
+          + R$ {{ telemetry().freeSurplusAmount | number:'1.2-2' }}
+        } @else {
+          - R$ {{ (0 - telemetry().freeSurplusAmount) | number:'1.2-2' }}
+        }
+      </div>
+    </div>
+
+    <!-- Row Comparison -->
+    <div class="grid grid-cols-2 border-y border-white/10 py-2.5 gap-2 text-micro-code font-micro-code">
+      <div>
+        <span class="text-[#71717A] block">META DEFINIDA</span>
+        <span class="text-white font-bold">
+          {{ telemetry().savingsGoalPercentage | number:'1.0-0' }}% (R$ {{ telemetry().savingsGoalAmount | number:'1.2-2' }})
+        </span>
+      </div>
+      <div>
+        <span class="text-[#71717A] block">PROJEÇÃO FINAL</span>
+        <span
+          class="font-bold"
+          [ngClass]="{
+            'text-white': goalStatus() === 'HEALTHY',
+            'text-[#FBBF24]': goalStatus() === 'WARNING',
+            'text-[#F87171]': goalStatus() === 'CRITICAL'
+          }"
+        >
+          R$ {{ telemetry().projectedFinalBalance | number:'1.2-2' }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Brutalist Thermometer Scale -->
+    <div>
+      <div class="flex justify-between text-micro-code font-micro-code text-[#71717A] mb-1">
+        <span>BASE R$ 0,00</span>
+        <span class="text-white font-bold">ALVO: R$ {{ telemetry().savingsGoalAmount | number:'1.0-0' }}</span>
+        <span
+          class="font-bold"
+          [ngClass]="goalStatus() === 'HEALTHY' ? 'text-[#34D399]' : 'text-[#FBBF24]'"
+        >
+          PROJ: R$ {{ telemetry().projectedFinalBalance | number:'1.0-0' }}
+        </span>
+      </div>
+
+      <!-- Meter Container -->
+      <div class="relative h-6 w-full border border-white/15 bg-[#050507] p-0.5 flex overflow-hidden">
+        @if (goalStatus() === 'HEALTHY') {
+          <!-- Base met portion -->
+          <div
+            class="h-full bg-white flex items-center justify-end pr-1 text-[9px] font-bold text-black border-r-2 border-black"
+            [style.width.%]="targetPositionPercent()"
+          >
+            META 100%
+          </div>
+          <!-- Surplus Emerald Zone -->
+          <div
+            class="h-full bg-[#34D399] flex items-center justify-center text-[9px] font-bold text-black"
+            [style.width.%]="surplusBarPercent()"
+          >
+            +{{ deltaPercent() | number:'1.0-0' }}%
+          </div>
+          <!-- Target Boundary Marker -->
+          <div
+            class="absolute top-0 bottom-0 w-[2px] bg-white z-10"
+            [style.left.%]="targetPositionPercent()"
+          ></div>
+        } @else if (goalStatus() === 'WARNING') {
+          <!-- Warning achieved portion -->
+          <div
+            class="h-full bg-[#FBBF24] flex items-center justify-center text-[9px] font-bold text-black"
+            [style.width.%]="baseBarPercent()"
+          >
+            {{ achievedPercent() | number:'1.0-0' }}%
+          </div>
+          <!-- Hollow / hatched cannibalized zone -->
+          <div
+            class="h-full hatch-warning border-r-2 border-white"
+            [style.width.%]="cannibalizedBarPercent()"
+          ></div>
+          <!-- Target marker -->
+          <div
+            class="absolute top-0 bottom-0 w-[2px] bg-white z-10"
+            [style.left.%]="targetPositionPercent()"
+          ></div>
+        } @else {
+          <!-- Critical / deficit hatched danger -->
+          <div class="h-full w-full hatch-danger flex items-center justify-center text-micro-code font-bold text-[#F87171]">
+            DÉFICIT OPERACIONAL
+          </div>
+        }
+      </div>
+
+      <div class="flex justify-between text-micro-code font-micro-code text-[#71717A] mt-1">
+        <span>0%</span>
+        <span class="text-white font-semibold">| 100% META</span>
+        @if (telemetry().freeSurplusAmount >= 0) {
+          <span class="text-[#34D399] font-semibold">+{{ deltaPercent() | number:'1.0-0' }}% EXCEDENTE</span>
+        } @else {
+          <span class="text-[#F87171] font-semibold">{{ deltaPercent() | number:'1.0-0' }}% DEFICITÁRIO</span>
+        }
+      </div>
+    </div>
+
+    <!-- Footer Actions & Delta Tag -->
+    <div class="flex items-center justify-between border-t border-white/10 pt-2.5">
+      <span
+        class="text-micro-code font-micro-code font-bold"
+        [ngClass]="{
+          'text-[#34D399]': goalStatus() === 'HEALTHY',
+          'text-[#FBBF24]': goalStatus() === 'WARNING',
+          'text-[#F87171]': goalStatus() === 'CRITICAL'
+        }"
+      >
+        @if (telemetry().freeSurplusAmount >= 0) {
+          [+{{ deltaPercent() | number:'1.2-2' }}% ↑] DELTA SEGURO VS ALVO
+        } @else {
+          [{{ deltaPercent() | number:'1.2-2' }}% ↓] META CANIBALIZADA
+        }
+      </span>
+
+      <button
+        type="button"
+        (click)="adjustGoal.emit()"
+        class="border border-white/20 bg-[#050507] px-3 py-1 text-label-caps font-label-caps text-white uppercase hover:bg-white hover:text-[#050507] transition-none cursor-pointer"
+      >
+        [ AJUSTAR META ]
+      </button>
+    </div>
+  </div>
+</section>

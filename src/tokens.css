@@ -1,12 +1,11 @@
 /* ==========================================================================
-   OpenBudget Design Tokens — Technical Brutalism (Titanium & Obsidian)
+   OpenBudget 2.0 Design Tokens — Obsidian Clarity (4–8px)
    Fonte da verdade: DESIGN.md (§2 e §3)
    Configuração CSS-first do Tailwind CSS v4 (@theme)
    ========================================================================== */
 
 @theme {
-  /* Reset estrito (DESIGN.md §3): desabilita cores, raios e sombras padrão do Tailwind,
-     permitindo apenas os tokens oficiais do Design System */
+  /* Reset estrito: apenas os tokens oficiais do sistema existem */
   --color-*: initial;
   --radius-*: initial;
   --shadow-*: initial;
@@ -16,66 +15,71 @@
   --color-transparent: transparent;
   --color-current: currentColor;
 
-  /* Tipografia (DESIGN.md §2.3) */
+  /* Tipografia híbrida (DESIGN.md §2.3) */
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --text-micro: 0.625rem;
-  --text-micro--line-height: 0.875rem;
-  --text-label: 0.6875rem;
-  --text-label--line-height: 1rem;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 0.9375rem;
 
-  /* Superfícies (DESIGN.md §2.2) */
-  --color-canvas: #050507;
-  --color-surface: #0A0A0E;
-  --color-surface-sunken: #050507;
-  --color-surface-hover: #16161D;
+  /* Micro-raios arquitetônicos 4–8px (DESIGN.md §2.5) */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-full: 9999px;
 
-  /* Tints — sobreposição branca translúcida (DESIGN.md §2.2) */
+  /* Superfícies Obsidian (DESIGN.md §2.2) */
+  --color-canvas: #08080A;
+  --color-surface-sunken: #0B0B0E;
+  --color-surface: #111115;
+  --color-surface-elevated: #191920;
+
+  /* Tints neutros */
   --color-tint-hover: rgb(255 255 255 / 0.03);
-  --color-tint-selected: rgb(255 255 255 / 0.04);
-  --color-tint-fill: rgb(255 255 255 / 0.05);
-  --color-tint-strong: rgb(255 255 255 / 0.10);
+  --color-tint-selected: rgb(255 255 255 / 0.05);
+  --color-tint-strong: rgb(255 255 255 / 0.09);
 
-  /* Linhas — bordas e divisores (DESIGN.md §2.2) */
-  --color-line-faint: rgb(255 255 255 / 0.10);
-  --color-line: rgb(255 255 255 / 0.15);
-  --color-line-strong: rgb(255 255 255 / 0.20);
-  --color-line-heavy: rgb(255 255 255 / 0.30);
+  /* Linhas — bordas e divisores */
+  --color-line-faint: rgb(255 255 255 / 0.05);
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-strong: rgb(255 255 255 / 0.14);
+  --color-line-heavy: rgb(255 255 255 / 0.26);
 
-  /* Texto / Foreground (DESIGN.md §2.2) */
-  --color-fg: #FFFFFF;
-  --color-fg-secondary: #F4F4F6;
-  --color-fg-tertiary: #D4D4D8;
-  --color-fg-muted: #A1A1AA;
-  --color-fg-subtle: #71717A;
-  --color-fg-faint: #52525B;
+  /* Texto / Foreground (contraste ≥ 4,5:1 sobre surface) */
+  --color-fg: #F4F4F7;
+  --color-fg-secondary: #C8C8D2;
+  --color-fg-muted: #9494A3;
+  --color-fg-subtle: #828293;
 
-  /* Ação / Accent (DESIGN.md §2.2) */
-  --color-accent: #FFFFFF;
-  --color-accent-hover: #D4D4D8;
-  --color-on-accent: #050507;
+  /* Ação primária */
+  --color-accent: #F4F4F7;
+  --color-accent-hover: #FFFFFF;
+  --color-on-accent: #08080A;
 
-  /* Utilitários de Scrollbar (DESIGN.md §2.2) */
-  --color-scroll-thumb: #272733;
-  --color-scroll-thumb-hover: #52525B;
+  /* Semântica financeira contida */
+  --color-positive: #34D399;
+  --color-positive-strong: #10B981;
+  --color-positive-dim: rgb(52 211 153 / 0.12);
+  --color-positive-border: rgb(52 211 153 / 0.30);
 
-  /* Tokens Semânticos de Toast (ob-toast: Info Branco / Success Verde / Error Vermelho — fundos 100% opacos) */
-  --color-toast-info: #FFFFFF;
-  --color-toast-info-tint: #0E0E14;
-  --color-toast-success: #10B981;
-  --color-toast-success-fg: #34D399;
-  --color-toast-success-line: rgb(16 185 129 / 0.45);
-  --color-toast-success-tint: #071712;
-  --color-toast-error: #EF4444;
-  --color-toast-error-fg: #F87171;
-  --color-toast-error-line: rgb(239 68 68 / 0.50);
-  --color-toast-error-tint: #180A0D;
+  --color-warning: #F59E0B;
+  --color-warning-dim: rgb(245 158 11 / 0.12);
+  --color-warning-border: rgb(245 158 11 / 0.30);
 
-  /* Animação linear da barra de progresso do Toast */
+  --color-danger: #F87171;
+  --color-danger-strong: #EF4444;
+  --color-danger-dim: rgb(248 113 113 / 0.12);
+  --color-danger-border: rgb(248 113 113 / 0.30);
+
+  /* Utilitários */
+  --color-scroll-thumb: #23232D;
+  --color-scroll-thumb-hover: #3B3B4B;
+
+  /* Sombra restrita a camadas sobrepostas (modais, tooltips, toasts) */
+  --shadow-overlay: 0 20px 48px rgb(0 0 0 / 0.55);
+
+  /* Animação de progresso do toast */
   --animate-toast-progress: toast-progress linear forwards;
-
-  /* Sombra Brutalista Rígida (High Contrast White Step) para elementos flutuantes/suspensos */
-  --shadow-brutal-step: 3px 3px 0px #FFFFFF;
 
   @keyframes toast-progress {
     from {

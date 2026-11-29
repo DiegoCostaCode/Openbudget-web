@@ -1,98 +1,90 @@
-<div class="min-h-screen w-full flex flex-col items-center justify-center p-4">
-  <div class="w-full max-w-md">
-    <!-- Logomarca & Wordmark Central -->
-    <div class="mb-6 flex items-center justify-center gap-3">
-      <div
-        class="flex size-8 shrink-0 items-center justify-center bg-accent text-base font-bold text-on-accent font-mono"
+<div class="min-h-dvh w-full flex flex-col items-center justify-center bg-canvas px-4 py-8">
+  <div class="w-full max-w-[420px]">
+    <!-- Marca -->
+    <div class="mb-6 flex items-center justify-center gap-2.5">
+      <span
+        class="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-accent text-on-accent font-mono text-sm font-bold tracking-tight"
+        aria-hidden="true"
       >
         OB
-      </div>
-      <span class="text-base font-bold uppercase tracking-tight text-fg font-mono">
-        OPENBUDGET
       </span>
+      <span class="text-lg font-bold tracking-tight text-fg">OpenBudget</span>
     </div>
 
-    <!-- Container Principal do Formulário -->
-    <ob-panel variant="primary">
-      <ob-panel-bar title="AUTENTICAÇÃO" meta="SESSÃO SEGURA" position="top" />
+    <ob-card class="!p-6">
+      <div class="mb-5">
+        <h1 class="text-lg font-bold text-fg">Entrar na sua conta</h1>
+        <p class="mt-1 text-xs text-fg-muted">
+          Acompanhe seu saldo, gasto seguro hoje e projeções financeiras.
+        </p>
+      </div>
 
-      <form [formGroup]="form" (ngSubmit)="login()" class="p-6 flex flex-col gap-4 font-mono">
-        <!-- Campo: Email -->
+      <form [formGroup]="form" (ngSubmit)="login()" class="flex flex-col gap-4" novalidate>
+        <!-- E-mail -->
         <div>
-          <label class="mb-1.5 block text-label uppercase tracking-wider text-fg-muted">
-            EMAIL
+          <label for="login-email" class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+            E-mail
           </label>
           <input
+            id="login-email"
             formControlName="email"
             type="email"
-            placeholder="usuario@dominio.com"
+            placeholder="voce@exemplo.com"
             autocomplete="email"
-            class="w-full border border-line-strong bg-surface-sunken px-3 py-2 text-xs text-fg placeholder:text-fg-subtle outline-none focus:border-fg transition-colors"
-            [class.border-fg]="form.get('email')?.invalid && form.get('email')?.touched"
+            class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 text-base text-fg placeholder:text-fg-subtle transition-colors focus:border-line-heavy focus:outline-none"
+            [class.border-danger]="form.get('email')?.invalid && form.get('email')?.touched"
           />
           @if (form.get('email')?.invalid && form.get('email')?.touched) {
-            <span class="mt-1 block text-micro uppercase text-fg">
-              ERRO // EMAIL INVÁLIDO OU OBRIGATÓRIO
-            </span>
+            <p class="mt-1.5 text-xs text-danger">Informe um e-mail válido.</p>
           }
         </div>
 
-        <!-- Campo: Senha -->
+        <!-- Senha -->
         <div>
-          <label class="mb-1.5 block text-label uppercase tracking-wider text-fg-muted">
-            SENHA
+          <label for="login-password" class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+            Senha
           </label>
           <input
+            id="login-password"
             formControlName="password"
             type="password"
             placeholder="••••••••"
             autocomplete="current-password"
-            class="w-full border border-line-strong bg-surface-sunken px-3 py-2 text-xs text-fg placeholder:text-fg-subtle outline-none focus:border-fg transition-colors"
-            [class.border-fg]="form.get('password')?.invalid && form.get('password')?.touched"
+            class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 text-base text-fg placeholder:text-fg-subtle transition-colors focus:border-line-heavy focus:outline-none"
+            [class.border-danger]="form.get('password')?.invalid && form.get('password')?.touched"
           />
           @if (form.get('password')?.invalid && form.get('password')?.touched) {
-            <span class="mt-1 block text-micro uppercase text-fg">
-              ERRO // SENHA DEVE CONTER NO MÍNIMO 6 CARACTERES
-            </span>
+            <p class="mt-1.5 text-xs text-danger">A senha deve ter no mínimo 6 caracteres.</p>
           }
         </div>
 
-        <!-- Mensagem de Erro Geral -->
+        <!-- Erro geral -->
         @if (errorMessage()) {
-          <div class="border border-line-strong bg-surface-sunken p-2.5 text-micro uppercase text-fg">
+          <div
+            class="rounded-md border border-danger-border bg-danger-dim px-3 py-2.5 text-xs text-danger"
+            role="alert"
+          >
             {{ errorMessage() }}
           </div>
         }
 
-        <!-- Botões de Ação: 1 Primary (ACESSAR CONTA) + 1 Secondary (CRIAR NOVA CONTA) -->
-        <div class="pt-2 flex flex-col gap-2">
+        <div class="pt-1 flex flex-col gap-2.5">
           <button
             obButton
             variant="primary"
-            size="md"
+            size="lg"
             [block]="true"
             type="submit"
             [disabled]="isLoading()"
           >
-            @if (isLoading()) {
-              [ CARREGANDO ]
-            } @else {
-              ACESSAR CONTA
-            }
+            {{ isLoading() ? 'Entrando...' : 'Entrar' }}
           </button>
-          <a
-            routerLink="/register"
-            obButton
-            variant="secondary"
-            size="md"
-            [block]="true"
-          >
-            CRIAR NOVA CONTA
+
+          <a routerLink="/register" obButton variant="ghost" size="lg" [block]="true">
+            Criar nova conta
           </a>
         </div>
       </form>
-
-      <ob-panel-bar title="STATUS" meta="PROTEGIDO // HTTPONLY" position="bottom" />
-    </ob-panel>
+    </ob-card>
   </div>
 </div>

@@ -1,39 +1,72 @@
 <header
-  class="sticky top-0 z-50 shrink-0 flex items-center justify-between border-b border-line-strong md:border-line bg-surface md:bg-canvas px-4 md:px-6 py-3"
+  class="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm"
 >
-  <!-- Logomarca & Wordmark -->
-  <div class="flex items-center gap-2 md:gap-3">
-    <div
-      class="flex size-6 md:size-7 shrink-0 items-center justify-center bg-accent text-xs md:text-sm font-bold text-on-accent font-mono"
-    >
-      OB
+  <div
+    class="mx-auto flex max-w-7xl items-center justify-between gap-3 md:gap-4 px-4 md:px-6 py-2.5 md:py-3"
+  >
+    <!-- Esquerda: Marca + Seletor 30D/90D/12M -->
+    <div class="flex w-full md:w-auto items-center justify-between md:justify-start gap-2.5 md:gap-5 min-w-0">
+      <a
+        href="#top"
+        class="inline-flex items-center gap-2.5 text-fg no-underline text-[15px] font-bold tracking-tight shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg rounded-sm"
+      >
+        <span
+          class="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-accent text-on-accent font-mono text-xs font-bold tracking-tight"
+          aria-hidden="true"
+        >
+          OB
+        </span>
+        <span>OpenBudget</span>
+      </a>
+
+      <div class="flex items-center gap-1.5">
+        <ob-segmented-control [(value)]="period" />
+        <button
+          type="button"
+          obButton
+          variant="subtle"
+          size="icon"
+          class="md:hidden !size-9"
+          (click)="logout()"
+          aria-label="Sair da conta"
+          title="Sair"
+        >
+          <lucide-icon name="log-out" class="size-4" [strokeWidth]="2" />
+        </button>
+      </div>
     </div>
-    <span class="text-xs md:text-sm font-bold uppercase tracking-tight text-fg font-mono">
-      OPENBUDGET
-    </span>
-  </div>
 
-  <!-- Lado direito: Período (Mobile), Usuário (Desktop) & Sair -->
-  <div class="flex items-center gap-3 md:gap-4">
-    <span class="md:hidden text-micro text-fg-muted font-mono uppercase tracking-wider">
-      {{ period() }}
-    </span>
+    <!-- Direita: Ações Desktop -->
+    <div class="hidden md:flex items-center gap-2 shrink-0">
+      <button type="button" obButton variant="ghost" size="md" (click)="goToToday.emit()">
+        <lucide-icon name="calendar" class="size-4" [strokeWidth]="2" />
+        <span>Ir para hoje</span>
+      </button>
 
-    @if (userEmail()) {
-      <span class="hidden sm:inline-flex items-center gap-2 text-micro uppercase tracking-wider text-fg-subtle font-mono">
-        <ob-marker size="sm" />
-        {{ userEmail() }}
-      </span>
-    }
+      <button type="button" obButton variant="ghost" size="md" (click)="openRecurrences.emit()">
+        <lucide-icon name="repeat" class="size-4" [strokeWidth]="2" />
+        <span>
+          Recorrências@if (recurrenceCount() > 0) { · {{ recurrenceCount() }}}
+        </span>
+      </button>
 
-    <button
-      obButton
-      variant="ghost"
-      size="xs"
-      (click)="logout()"
-      title="Encerrar sessão"
-    >
-      [ SAIR ]
-    </button>
+      <button type="button" obButton variant="primary" size="md" (click)="newTransaction.emit()">
+        <lucide-icon name="plus" class="size-4" [strokeWidth]="2.25" />
+        <span>Novo lançamento</span>
+      </button>
+
+      <span class="hidden lg:inline-block mx-1 h-5 w-px bg-line" aria-hidden="true"></span>
+
+      @if (userEmail(); as email) {
+        <span class="hidden lg:inline text-xs text-fg-muted max-w-[180px] truncate">
+          {{ email }}
+        </span>
+      }
+
+      <button type="button" obButton variant="subtle" size="md" (click)="logout()">
+        <lucide-icon name="log-out" class="size-4 lg:hidden" [strokeWidth]="2" />
+        <span>Sair</span>
+      </button>
+    </div>
   </div>
 </header>

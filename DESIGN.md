@@ -924,3 +924,75 @@ export class ObButton {
   INCLUIR NESTE DIA
 </button>
 ```
+
+---
+
+## 14. Fiscal Intelligence // Financial Health & Daily Allowance (Screens 09 & 10)
+
+Especificação de telemetria fiscal reativa governada em tempo real por Signals do Angular 21, baseada nas pranchas normativas 09 e 10 do Atelier Brutaliste.
+
+### 14.1. Interfaces TypeScript Normativas (`src/app/models/telemetry.ts`)
+
+```ts
+export type AllowanceStatus = 
+  | 'HEALTHY_BOOST' 
+  | 'OVERDRAFT' 
+  | 'LOCKED_ZERO';
+
+export type GoalStatus =
+  | 'HEALTHY'
+  | 'WARNING'
+  | 'CRITICAL';
+
+export interface DailyAllowanceState {
+  readonly calculatedCeiling: number;
+  readonly consumedToday: number;
+  readonly remainingSafeToday: number;
+  readonly daysRemainingInCycle: number;
+  readonly status: AllowanceStatus;
+  readonly dynamicBoostRate?: number;
+  readonly dailyCompensationPenalty?: number;
+}
+
+export interface FinancialHealthTelemetry {
+  readonly currentBalance: number;
+  readonly projectedFinalBalance: number;
+  readonly savingsGoalAmount: number;
+  readonly savingsGoalPercentage: number;
+  readonly freeSurplusAmount: number;
+  readonly dailyAllowance: DailyAllowanceState;
+  readonly watermarkBreached: boolean;
+  readonly timestamp: string;
+}
+```
+
+### 14.2. Matriz de Fórmulas e Regras de Negócio
+
+1. **Allowance Diária Dinâmica (Safe-to-Spend):**
+   $$\text{AllowanceDiaria} = \frac{\text{SaldoProjetadoFinal} - \text{MetaPoupanca}}{\text{DiasRestantes}}$$
+   Onde $\text{MetaPoupanca} = \text{ReceitaBase} \times (\text{PercentualMeta} / 100)$.
+   Se $\text{SaldoProjetadoFinal} \le \text{MetaPoupanca}$, o sistema ativa a **Trava Zero** (`LOCKED_ZERO`), fixando o teto em `R$ 0,00`.
+
+2. **Compensação de Estouro (Retroactive Amortization):**
+   $$\text{ReducaoDiaria} = \frac{|\text{GastoHoje} - \text{TetoCalculado}|}{\text{DiasRestantes} - 1}$$
+   Em caso de gasto superior ao teto diário (`OVERDRAFT`), o déficit incorrido é rateado linearmente nos dias restantes do ciclo.
+
+3. **Boost Dinâmico por Economia:**
+   $$\text{AumentoDiario} = \frac{\text{TetoCalculado} - \text{GastoHoje}}{\text{DiasRestantes} - 1}$$
+   Economias diárias expandem a margem segura dos dias subsequentes ($T+1$ dissolvido).
+
+### 14.3. Matriz de Estados de UI
+
+| Estado | Condição | Badge & Cor | Comportamento na UI |
+|---|---|---|---|
+| `HEALTHY_BOOST` | `Allowance > 0 && Saldo > Meta` | `[ BOOST ATIVO ]` / `#34D399` | Barra de 20 blocos com gasto vazio e disponível branco puro sólido. |
+| `OVERDRAFT` | `GastoHoje > TetoCalculado` | `[ EXCEDIDO HOJE ]` / `#F87171` | Borda carmesim, 20 blocos vermelhos preenchidos, faixa de amortização ativa. |
+| `LOCKED_ZERO` | `SaldoProjetado <= Meta` | `[ TRAVA ZERO ATIVADA ]` / `#FBBF24` | Allowance `R$ 0,00`, blocos bloqueados, alerta para novas receitas. |
+
+### 14.4. Componentes de Telemetria Integrados
+
+- `<ob-daily-allowance-card>`: Radar diário com saldo seguro, teto, consumo e barra seccionada de 20 blocos brutalistas.
+- `<ob-monthly-goal-thermometer>`: Termômetro com régua de alocação de capital, indicador de linha d'água e gatilho de calibração.
+- `<ob-projection-watermark-chart>`: Gráfico temporal SVG com curva em vértices rígidos, linha d'água da meta e zonas segura/canibalizada.
+- `<app-savings-target-modal>`: Modal técnico com stepper brutalista, análise de impacto e recálculo reativo instantâneo.
+

@@ -1,16 +1,15 @@
-import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../services/auth';
 import { Toast } from '../../services/toast';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
 import { ObButton } from '../../ui/primitives/ob-button/ob-button';
-import { ObPanel } from '../../ui/components/ob-panel/ob-panel';
-import { ObPanelBar } from '../../ui/components/ob-panel-bar/ob-panel-bar';
+import { ObCard } from '../../ui/components/ob-card/ob-card';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, ObButton, ObPanel, ObPanelBar],
+  imports: [ReactiveFormsModule, RouterLink, ObButton, ObCard],
   templateUrl: './login.html',
   styleUrl: './login.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,17 +40,17 @@ export class Login {
     this.auth.login(this.form.value.email, this.form.value.password).subscribe({
       next: () => {
         this.isLoading.set(false);
-        this.toast.success('Sessão autenticada com sucesso.', 'SUCESSO // AUTENTICAÇÃO');
+        this.toast.success('Bem-vindo de volta ao OpenBudget.', 'Sessão iniciada');
         this.router.navigate(['/']);
       },
       error: (err) => {
         this.isLoading.set(false);
         const msg =
           err?.status === 401
-            ? 'CREDENCIAS INVÁLIDAS // VERIFIQUE EMAIL E SENHA'
-            : 'FALHA NA CONEXÃO COM O SERVIÇO';
+            ? 'E-mail ou senha incorretos. Verifique seus dados e tente novamente.'
+            : 'Não foi possível conectar ao servidor. Tente novamente em instantes.';
         this.errorMessage.set(msg);
-        this.toast.error(msg, 'FALHA // AUTENTICAÇÃO');
+        this.toast.error(msg, 'Falha ao entrar');
       },
     });
   }

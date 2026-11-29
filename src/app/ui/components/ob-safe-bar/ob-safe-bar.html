@@ -1,0 +1,10 @@
+<div
+  class="h-2 w-full overflow-hidden rounded-sm border border-line-faint bg-surface-sunken"
+  role="progressbar"
+  [attr.aria-label]="ariaLabel()"
+  aria-valuemin="0"
+  aria-valuemax="100"
+  [attr.aria-valuenow]="clampedPercent()"
+>
+  <div [class]="fillClasses()" [style.width.%]="clampedPercent()"></div>
+</div>

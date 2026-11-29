@@ -1,0 +1,66 @@
+<ob-modal title="Meta de reserva mínima" size="md" (closed)="cancel()">
+  <form id="ob-goal-form" [formGroup]="form" (ngSubmit)="confirm()" class="flex flex-col gap-4" novalidate>
+    <p class="text-[13px] text-fg-muted leading-relaxed">
+      Defina o piso de segurança que você deseja preservar no saldo. O cálculo do
+      <strong class="text-fg font-semibold">Gasto seguro hoje</strong> e a linha de referência do gráfico se ajustam na hora.
+    </p>
+
+    <div>
+      <label for="goal-input" class="mb-1.5 block text-xs font-semibold text-fg-secondary">
+        Valor da meta (R$) <span class="text-warning">*</span>
+      </label>
+      <input
+        id="goal-input"
+        formControlName="goal"
+        type="text"
+        inputmode="numeric"
+        obCurrencyInput
+        placeholder="5.000,00"
+        autocomplete="off"
+        class="h-11 w-full rounded-md border border-line-strong bg-surface-sunken px-3 font-mono tabular-nums text-base text-fg placeholder:text-fg-subtle focus:border-line-heavy focus:outline-none"
+      />
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      @for (preset of presets; track preset) {
+        <button
+          type="button"
+          obButton
+          [variant]="goalValue() === preset ? 'secondary' : 'ghost'"
+          size="sm"
+          class="font-mono tabular-nums"
+          (click)="applyPreset(preset)"
+        >
+          {{ formatPreset(preset) }}
+        </button>
+      }
+    </div>
+
+    <!-- Prévia de impacto em tempo real -->
+    <div class="rounded-md border border-line bg-surface-sunken p-3 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <span class="block text-xs text-fg-muted">Gasto seguro estimado com esta meta</span>
+        <span class="block text-micro text-fg-subtle">Reserva alvo: {{ formattedGoal() }}</span>
+      </div>
+      <strong
+        class="font-mono tabular-nums whitespace-nowrap text-base font-bold"
+        [class.text-positive]="estimatedDailyAllowance() > 0"
+        [class.text-danger]="estimatedDailyAllowance() <= 0"
+      >
+        {{ formattedAllowance() }}/dia
+      </strong>
+    </div>
+  </form>
+
+  <div
+    obModalFooter
+    class="flex items-center justify-end gap-2 border-t border-line bg-surface-sunken px-5 py-3.5"
+  >
+    <button type="button" obButton variant="ghost" size="md" (click)="cancel()">
+      Cancelar
+    </button>
+    <button type="submit" form="ob-goal-form" obButton variant="primary" size="md">
+      Aplicar meta
+    </button>
+  </div>
+</ob-modal>

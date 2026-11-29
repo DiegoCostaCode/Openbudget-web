@@ -1,0 +1,118 @@
+<section
+  class="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-3 md:gap-4"
+  aria-label="Resumo financeiro e gasto seguro"
+>
+  <!-- Card 1: Saldo Atual + Resumo do Horizonte -->
+  <ob-card class="flex flex-col justify-between gap-3.5 md:gap-[18px]">
+    <div class="flex flex-col gap-1.5">
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <span class="text-xs font-medium text-fg-muted">{{ todayLabel() }}</span>
+        <ob-badge [variant]="health().variant">
+          <ob-dot [tone]="health().dot" />
+          <span>{{ health().text }}</span>
+        </ob-badge>
+      </div>
+
+      <strong
+        class="mt-0.5 block font-mono tabular-nums whitespace-nowrap text-2xl md:text-3xl font-bold leading-tight tracking-tight"
+        [class.text-danger]="data().todayBalance < 0"
+        [class.text-fg]="data().todayBalance >= 0"
+      >
+        {{ formattedBalance() }}
+      </strong>
+    </div>
+
+    <!-- Mobile: bloco único de 3 linhas horizontais com divisores sutis | Desktop: 3 colunas -->
+    <div
+      class="overflow-hidden rounded-md border border-line bg-surface-sunken divide-y divide-line-faint md:overflow-visible md:rounded-none md:border-x-0 md:border-b-0 md:border-t md:border-line md:bg-transparent md:divide-y-0 md:grid md:grid-cols-3 md:gap-3 md:pt-3.5"
+    >
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-3 py-2.5 md:block md:p-0 min-w-0"
+      >
+        <span class="text-[13px] md:text-xs text-fg-muted">
+          Entradas ({{ data().horizon }})
+        </span>
+        <strong
+          class="ml-auto md:ml-0 md:mt-0.5 block font-mono tabular-nums whitespace-nowrap text-sm font-semibold text-positive text-right md:text-left"
+        >
+          {{ formattedInflow() }}
+        </strong>
+      </div>
+
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-3 py-2.5 md:block md:p-0 min-w-0"
+      >
+        <span class="text-[13px] md:text-xs text-fg-muted">
+          Saídas ({{ data().horizon }})
+        </span>
+        <strong
+          class="ml-auto md:ml-0 md:mt-0.5 block font-mono tabular-nums whitespace-nowrap text-sm font-semibold text-fg-secondary text-right md:text-left"
+        >
+          {{ formattedOutflow() }}
+        </strong>
+      </div>
+
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-3 py-2.5 md:block md:p-0 min-w-0"
+      >
+        <span class="text-[13px] md:text-xs text-fg-muted">
+          Menor saldo · <span class="font-mono tabular-nums">{{ minDateShort() }}</span>
+        </span>
+        <strong
+          class="ml-auto md:ml-0 md:mt-0.5 block font-mono tabular-nums whitespace-nowrap text-sm font-semibold text-right md:text-left"
+          [class]="minBalToneClass()"
+        >
+          {{ formattedMinBal() }}
+        </strong>
+      </div>
+    </div>
+  </ob-card>
+
+  <!-- Card 2: Gasto Seguro Hoje -->
+  <ob-card class="flex flex-col justify-between gap-3.5 md:gap-[18px]">
+    <div class="flex flex-col gap-1.5">
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <span class="text-xs font-medium text-fg-muted">Gasto seguro hoje</span>
+        <button
+          type="button"
+          (click)="adjustGoal.emit()"
+          aria-label="Ajustar meta de reserva"
+          class="inline-flex shrink-0 items-center justify-center gap-1.5 min-h-9 md:min-h-0 rounded-sm border border-line-strong bg-surface-elevated px-2.5 py-1.5 text-xs font-semibold leading-tight text-fg-secondary whitespace-nowrap cursor-pointer transition-colors duration-150 hover:border-line-heavy hover:bg-tint-strong hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+        >
+          <lucide-icon name="shield" class="size-3.5 shrink-0" [strokeWidth]="2" />
+          <span>
+            Meta
+            <span class="font-mono tabular-nums text-fg">{{ goalCompact() }}</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+        <strong
+          class="font-mono tabular-nums whitespace-nowrap text-2xl md:text-3xl font-bold leading-tight tracking-tight"
+          [class]="safeValueToneClass()"
+        >
+          {{ formattedSafeRemaining() }}
+        </strong>
+        <span class="text-[13px] text-fg-muted whitespace-nowrap">
+          {{ safeAllowanceText() }}
+        </span>
+      </div>
+    </div>
+
+    <div>
+      <ob-safe-bar [percent]="data().usedPct" [tone]="safeTone()" />
+      <div
+        class="mt-2 flex flex-col md:flex-row md:flex-wrap md:items-center justify-between gap-1 md:gap-x-3 text-xs text-fg-muted"
+      >
+        <span class="font-mono tabular-nums">{{ safeSpentText() }}</span>
+        <span
+          [class.text-danger]="cushionInfo().isDeficit"
+          [class.text-fg-secondary]="!cushionInfo().isDeficit"
+        >
+          {{ cushionInfo().text }}
+        </span>
+      </div>
+    </div>
+  </ob-card>
+</section>

@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-export type ToastVariant = 'info' | 'success' | 'error';
+export type ToastVariant = 'info' | 'success' | 'warning' | 'error';
 
 export interface ToastItem {
   id: string;
@@ -24,16 +24,18 @@ export class Toast {
     variant: ToastVariant,
     message: string,
     title?: string,
-    durationMs = 4000
+    durationMs = 3600
   ): string {
     const id = `ob-toast-${++this.counter}-${Date.now()}`;
     const resolvedTitle =
       title ??
       (variant === 'success'
-        ? 'SUCESSO // OPERAÇÃO'
-        : variant === 'error'
-          ? 'FALHA // ERRO'
-          : 'INFO // SISTEMA');
+        ? 'Concluído'
+        : variant === 'warning'
+          ? 'Atenção'
+          : variant === 'error'
+            ? 'Erro'
+            : 'Aviso');
 
     const item: ToastItem = {
       id,
@@ -55,15 +57,19 @@ export class Toast {
     return id;
   }
 
-  info(message: string, title = 'INFO // SISTEMA', durationMs = 4000): string {
+  info(message: string, title = 'Aviso', durationMs = 3600): string {
     return this.show('info', message, title, durationMs);
   }
 
-  success(message: string, title = 'SUCESSO // OPERAÇÃO', durationMs = 4000): string {
+  success(message: string, title = 'Concluído', durationMs = 3600): string {
     return this.show('success', message, title, durationMs);
   }
 
-  error(message: string, title = 'FALHA // ERRO', durationMs = 5000): string {
+  warning(message: string, title = 'Atenção', durationMs = 4200): string {
+    return this.show('warning', message, title, durationMs);
+  }
+
+  error(message: string, title = 'Erro', durationMs = 5000): string {
     return this.show('error', message, title, durationMs);
   }
 
@@ -74,7 +80,6 @@ export class Toast {
       return;
     }
 
-    // Marca como closing para disparar o slide-out de 150ms no Tailwind
     this.toasts.update((list) =>
       list.map((t) => (t.id === id ? { ...t, closing: true } : t))
     );

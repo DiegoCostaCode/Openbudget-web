@@ -1,0 +1,171 @@
+<section
+  class="bg-[#0A0A0E] flex flex-col justify-between border"
+  [ngClass]="{
+    'border-white/20': status() === 'HEALTHY_BOOST',
+    'border-red-500/40': status() === 'OVERDRAFT',
+    'border-amber-500/30': status() === 'LOCKED_ZERO'
+  }"
+>
+  <!-- Panel Bar -->
+  <div class="bg-[#050507] border-b border-white/15 px-4 py-2 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <span
+        class="w-2 h-2 inline-block"
+        [ngClass]="{
+          'bg-white': status() === 'HEALTHY_BOOST',
+          'bg-[#F87171] animate-pulse': status() === 'OVERDRAFT',
+          'bg-[#FBBF24]': status() === 'LOCKED_ZERO'
+        }"
+      ></span>
+      <h2 class="text-label-caps font-label-caps text-white uppercase">
+        ALLOWANCE DIÁRIA // SAFE-TO-SPEND
+      </h2>
+    </div>
+
+    @if (status() === 'HEALTHY_BOOST') {
+      <span class="border border-emerald-500/40 bg-[#071712] px-2 py-0.5 text-micro-code font-micro-code text-[#34D399]">
+        [ BOOST ATIVO: +R$ {{ (allowance().dynamicBoostRate || 0) | number:'1.2-2' }}/DIA ]
+      </span>
+    } @else if (status() === 'OVERDRAFT') {
+      <span class="border border-[#F87171]/40 bg-[#180A0D] px-2 py-0.5 text-micro-code font-micro-code text-[#F87171] font-bold uppercase">
+        [ EXCEDIDO HOJE: -R$ {{ (allowance().consumedToday - allowance().calculatedCeiling) | number:'1.2-2' }} ]
+      </span>
+    } @else {
+      <span class="border border-[#FBBF24]/40 bg-[#1A1408] px-2 py-0.5 text-micro-code font-micro-code text-[#FBBF24] font-bold uppercase">
+        [ TRAVA ZERO ATIVADA ]
+      </span>
+    }
+  </div>
+
+  <!-- Card Content -->
+  <div class="p-4 space-y-4">
+    <!-- Top Stats Display -->
+    <div>
+      <div class="text-micro-code font-micro-code uppercase text-[#71717A] tracking-wider">
+        @if (status() === 'OVERDRAFT') {
+          OVERRUN DETECTADO // DÉFICIT REAL
+        } @else if (status() === 'LOCKED_ZERO') {
+          ALLOWANCE TRAVADO // RECEITA INSUFICIENTE
+        } @else {
+          RESTANTE HOJE // SALDO SEGURO
+        }
+      </div>
+
+      <div
+        class="text-metric-display font-metric-display tabular-nums mt-1"
+        [ngClass]="{
+          'text-white': status() === 'HEALTHY_BOOST',
+          'text-[#F87171]': status() === 'OVERDRAFT',
+          'text-[#FBBF24]': status() === 'LOCKED_ZERO'
+        }"
+      >
+        @if (status() === 'OVERDRAFT') {
+          -R$ {{ (allowance().consumedToday - allowance().calculatedCeiling) | number:'1.2-2' }}
+        } @else if (status() === 'LOCKED_ZERO') {
+          R$ 0,00
+        } @else {
+          R$ {{ allowance().remainingSafeToday | number:'1.2-2' }}
+        }
+      </div>
+    </div>
+
+    <!-- Discrete Metrics Row -->
+    <div class="grid grid-cols-3 border-y border-white/10 py-2.5 gap-2 text-micro-code font-micro-code">
+      <div>
+        <span class="text-[#71717A] block">TETO CALCULADO</span>
+        <span class="text-white font-bold">R$ {{ allowance().calculatedCeiling | number:'1.2-2' }}</span>
+      </div>
+      <div>
+        <span class="text-[#71717A] block">GASTO HOJE</span>
+        <span
+          class="font-bold"
+          [ngClass]="status() === 'OVERDRAFT' ? 'text-[#F87171]' : 'text-[#A1A1AA]'"
+        >
+          R$ {{ allowance().consumedToday | number:'1.2-2' }}
+        </span>
+      </div>
+      <div>
+        <span class="text-[#71717A] block">DISPONÍVEL</span>
+        <span
+          class="font-bold"
+          [ngClass]="{
+            'text-[#34D399]': status() === 'HEALTHY_BOOST',
+            'text-[#F87171]': status() === 'OVERDRAFT',
+            'text-[#FBBF24]': status() === 'LOCKED_ZERO'
+          }"
+        >
+          @if (status() === 'OVERDRAFT') {
+            0.0% (-{{ (consumedPercent() - 100) | number:'1.1-1' }}%)
+          } @else if (status() === 'LOCKED_ZERO') {
+            0.0%
+          } @else {
+            {{ (100 - consumedPercent()) | number:'1.1-1' }}%
+          }
+        </span>
+      </div>
+    </div>
+
+    <!-- Segmented Brutalist Progress Bar (20 blocks) -->
+    <div>
+      <div class="flex items-center justify-between text-micro-code font-micro-code text-[#71717A] mb-1.5 uppercase">
+        <span>CONSUMO DO LIMITE DIÁRIO</span>
+        @if (status() === 'OVERDRAFT') {
+          <span class="text-[#F87171] font-bold">100% CONSUMIDO // EXCESSO COMPENSADO</span>
+        } @else if (status() === 'LOCKED_ZERO') {
+          <span class="text-[#FBBF24]">0% DISPONÍVEL // TRAVA ATIVA</span>
+        } @else {
+          <span>{{ consumedPercent() | number:'1.0-0' }}% CONSUMIDO // {{ (100 - consumedPercent()) | number:'1.0-0' }}% DISPONÍVEL</span>
+        }
+      </div>
+
+      <div class="grid grid-cols-20 gap-1 h-3.5 w-full bg-[#050507] p-0.5 border border-white/15">
+        @if (status() === 'OVERDRAFT') {
+          <!-- 20 filled red blocks -->
+          @for (b of blocks(); track b.index) {
+            <div class="bg-[#F87171]"></div>
+          }
+        } @else if (status() === 'LOCKED_ZERO') {
+          <!-- 20 locked/empty blocks -->
+          @for (b of blocks(); track b.index) {
+            <div class="border border-amber-500/30 bg-transparent"></div>
+          }
+        } @else {
+          <!-- Normal: spent empty, available filled white -->
+          @for (b of blocks(); track b.index) {
+            @if (b.isSpent) {
+              <div class="border border-white/20 bg-transparent"></div>
+            } @else {
+              <div class="bg-white"></div>
+            }
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Projections / Compensation Note -->
+    @if (status() === 'HEALTHY_BOOST') {
+      <div class="border border-white/10 bg-[#050507] p-2.5 flex items-start gap-2">
+        <span class="text-[#34D399] text-xs font-bold leading-none">▲</span>
+        <p class="text-micro-code font-micro-code text-[#A1A1AA] uppercase leading-tight">
+          SE NÃO GASTAR HOJE, AMANHÃ O LIMITE AUMENTA PARA
+          <span class="text-white font-bold">R$ {{ projectedTomorrowCeiling() | number:'1.2-2' }}</span>
+          (PROJEÇÃO DINÂMICA // T+1 DISSOLVIDO).
+        </p>
+      </div>
+    } @else if (status() === 'OVERDRAFT') {
+      <div class="border border-red-500/40 bg-[#180A0D] p-2.5 flex items-start gap-2">
+        <span class="text-[#F87171] text-xs font-bold leading-none">▲</span>
+        <p class="text-micro-code font-micro-code text-[#F87171] uppercase leading-tight">
+          COMPENSAÇÃO AUTOMÁTICA // REDUÇÃO DE R$ {{ (allowance().dailyCompensationPenalty || 0) | number:'1.2-2' }}/DIA NOS PRÓXIMOS {{ allowance().daysRemainingInCycle > 1 ? allowance().daysRemainingInCycle - 1 : 1 }} DIAS.
+        </p>
+      </div>
+    } @else {
+      <div class="border border-amber-500/30 bg-[#1A1408] p-2.5 flex items-start gap-2">
+        <span class="text-[#FBBF24] text-xs font-bold leading-none">▲</span>
+        <p class="text-micro-code font-micro-code text-[#FBBF24] uppercase leading-tight">
+          TRAVA ZERO ATIVA // SALDO PROJETADO ABAIXO DA META DE RESERVA. CADASTRE NOVAS RECEITAS OU REDUZA DESPESAS FIXAS.
+        </p>
+      </div>
+    }
+  </div>
+</section>

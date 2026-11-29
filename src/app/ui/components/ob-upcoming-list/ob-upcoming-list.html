@@ -1,0 +1,42 @@
+<ob-card>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <h2 class="text-[15px] font-bold tracking-tight text-fg">Próximas contas</h2>
+      @if (soonCount() > 0) {
+        <ob-badge variant="warning" size="xs">{{ soonLabel() }}</ob-badge>
+      }
+    </div>
+    <button type="button" obButton variant="subtle" size="sm" (click)="manage.emit()">
+      Gerenciar
+    </button>
+  </div>
+
+  <div class="mt-2.5 flex flex-col divide-y divide-line-faint">
+    @if (visibleItems().length === 0) {
+      <p class="py-3.5 text-xs text-fg-muted">Nenhuma conta futura prevista neste período.</p>
+    } @else {
+      @for (item of visibleItems(); track item.id + '-' + item.date) {
+        <div class="flex items-center justify-between gap-3 py-2.5 first:pt-1.5 last:pb-0">
+          <div class="flex items-center gap-2.5 flex-1 min-w-0">
+            <ob-dot [tone]="item.daysUntil <= 3 ? 'warning' : 'neutral'" />
+            <div class="min-w-0 flex-1">
+              <span class="block text-sm font-semibold text-fg truncate">
+                {{ item.description }}
+              </span>
+              <span
+                class="block text-xs font-mono tabular-nums"
+                [class.text-warning]="item.daysUntil <= 3"
+                [class.font-semibold]="item.daysUntil <= 3"
+                [class.text-fg-muted]="item.daysUntil > 3"
+              >
+                {{ dueLabel(item) }}
+              </span>
+            </div>
+          </div>
+
+          <ob-money [amount]="item.amount" variant="expense" class="text-sm shrink-0" />
+        </div>
+      }
+    }
+  </div>
+</ob-card>

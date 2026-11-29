@@ -1,105 +1,132 @@
-<!-- Shell Principal do Dashboard (Unificado Desktop & Mobile via Media Queries) -->
-<div class="min-h-dvh md:h-dvh md:overflow-hidden w-full flex flex-col text-fg-secondary font-mono">
-  <!-- Header Superior Responsivo -->
-  <ob-app-header [period]="activePeriod()" />
+<div class="min-h-dvh w-full flex flex-col bg-canvas text-fg-secondary">
+  <!-- 1. Cabeçalho Superior Fixo -->
+  <ob-app-header
+    [(period)]="activePeriod"
+    [recurrenceCount]="recurrences().length"
+    (goToToday)="scrollToToday()"
+    (openRecurrences)="openRecurrenceModal()"
+    (newTransaction)="openNewTransaction('EXPENSE')"
+  />
 
-  <!-- Área de Conteúdo Centralizada Ledger-Centric -->
-  <main class="mx-auto flex flex-1 md:min-h-0 w-full max-w-7xl flex-col gap-3 md:gap-4 p-4 md:p-6 md:overflow-hidden">
-    <!-- Toolbar de Controles (Visível no Desktop >= md) -->
-    <ob-toolbar
-      class="hidden md:block shrink-0"
-      [(period)]="activePeriod"
-      (goToToday)="scrollToToday()"
-      (openRecurrences)="openRecurrenceModal()"
-      (newTransaction)="openNewTransaction('EXPENSE')"
-    />
-
-    <!-- Painel de Resumo / Insights (Card Flutuante Sticky no Mobile, Barra Expansível no Desktop) -->
-    <ob-insights-panel
-      class="shrink-0 max-md:sticky max-md:top-[53px] max-md:z-30"
-      [currentBalance]="currentBalance()"
-      [totalIncome]="totalIncome()"
-      [totalExpense]="totalExpense()"
-      [minProjectedBalance]="minProjectedBalance()"
-      [statusText]="statusText()"
-      (createIncome)="openNewTransaction('INCOME')"
-      (createExpense)="openNewTransaction('EXPENSE')"
-    />
-
-    <!-- Extrato Principal Responsivo (O Protagonista) -->
-    @if (isLoading()) {
-      <div class="border border-line-faint md:border-line-strong bg-surface p-8 md:p-12 text-center text-fg-subtle uppercase text-xs">
-        [ CARREGANDO EXTRATO ]
-      </div>
-    } @else {
-      <ob-ledger
-        [days]="days()"
-        [period]="activePeriod()"
-        (addTransaction)="openNewTransaction('EXPENSE', $event)"
-        (editTransaction)="openEditTransaction($event)"
-      />
-    }
-  </main>
-
-  <!-- Barra Inferior Fixa de Ação (Apenas Mobile < md) -->
-  <div class="md:hidden sticky bottom-0 z-40 block border-t border-line-strong bg-canvas p-3">
-    <div class="flex items-center gap-2">
-      <button
-        obButton
-        variant="secondary"
-        size="lg"
-        type="button"
-        (click)="openRecurrenceModal()"
-      >
-        RECORRÊNCIAS
-      </button>
-      <button
-        obButton
-        variant="primary"
-        size="lg"
-        [block]="true"
-        type="button"
-        (click)="openNewTransaction('EXPENSE')"
-      >
-        <lucide-icon name="plus" class="size-4" [strokeWidth]="2.5" />
-        NOVA TRANSAÇÃO
-      </button>
-    </div>
-  </div>
-
-  <!-- ========================================== -->
-  <!-- MODAL DE TRANSAÇÃO (TÉCNICO / BRUTALISTA)  -->
-  <!-- ========================================== -->
-  @if (isModalOpen()) {
+  <!-- 2. Conteúdo Principal Responsivo -->
+  <main
+    id="top"
+    class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 md:gap-4 px-4 md:px-6 pt-3.5 md:pt-5 pb-[calc(92px+env(safe-area-inset-bottom,0px))] md:pb-10"
+  >
+    <!-- Hero de Decisão (Saldo + Gasto Seguro Hoje) -->
     <div
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/90"
-      (click)="closeModal()"
+      class="transition-opacity duration-150"
+      [class.opacity-60]="isLoading()"
+      [class.max-md:hidden]="activeMobileTab() !== 'inicio'"
     >
-      <div
-        class="w-full max-w-lg"
-        (click)="$event.stopPropagation()"
-      >
-        <app-transaction-form
-          [initialDate]="modalDate()"
-          [initialType]="modalType()"
-          [initialEntryMode]="modalEntryMode()"
-          [transaction]="editingTransaction()"
-          (saved)="onTransactionSaved()"
-          (deleted)="onTransactionDeleted()"
-          (cancelled)="closeModal()"
+      <ob-decision-hero
+        [data]="heroData()"
+        (adjustGoal)="openSavingsModal()"
+      />
+    </div>
+
+    <!-- Curva de Projeção + Próximas Contas & Principais Saídas -->
+    <section
+      class="grid grid-cols-1 lg:grid-cols-[1.65fr_1fr] gap-3 md:gap-4 items-stretch transition-opacity duration-150"
+      [class.opacity-60]="isLoading()"
+      [class.max-md:hidden]="activeMobileTab() !== 'inicio'"
+      aria-label="Projeção do saldo, contas futuras e categorias"
+    >
+      <ob-projection-chart
+        [days]="chartDays()"
+        [reserveGoal]="reserveGoal()"
+        [horizon]="activePeriod()"
+        [todayIso]="todayStr"
+        (selectDay)="onSelectDayFromChart($event)"
+      />
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:flex lg:flex-col gap-3 md:gap-4">
+        <ob-upcoming-list
+          [items]="upcomingBills()"
+          (manage)="onManageUpcoming()"
+        />
+        <ob-category-bars
+          [items]="topCategories()"
+          [totalOutflow]="totalExpense()"
+          [horizon]="activePeriod()"
         />
       </div>
+    </section>
+
+    <!-- Extrato Diário Inteligente -->
+    <div [class.max-md:hidden]="activeMobileTab() !== 'extrato'">
+      @if (isLoading()) {
+        <ob-card class="py-10 text-center">
+          <p class="text-sm text-fg-muted">Carregando extrato...</p>
+        </ob-card>
+      } @else {
+        <ob-ledger
+          [days]="ledgerDays()"
+          [period]="activePeriod()"
+          [reserveGoal]="reserveGoal()"
+          [todayIso]="todayStr"
+          [deletingId]="deletingTxId()"
+          (addTransaction)="openNewTransaction('EXPENSE', $event)"
+          (editTransaction)="openEditTransaction($event)"
+          (deleteTransaction)="onDeleteTransactionFromLedger($event)"
+        />
+      }
     </div>
+
+    <!-- Aba Dedicada de Contas Fixas (Mobile < 768px) -->
+    <section
+      class="md:hidden"
+      [class.hidden]="activeMobileTab() !== 'fixas'"
+      aria-label="Contas fixas e recorrências"
+    >
+      <ob-card>
+        <ob-recurrences-panel
+          [recurrencesInput]="recurrences()"
+          [showHeader]="true"
+          (changed)="onRecurrenceChanged()"
+          (createNewRecurrence)="openNewTransaction('EXPENSE', todayStr, 'RECURRING')"
+        />
+      </ob-card>
+    </section>
+  </main>
+
+  <!-- 3. Navegação Inferior Fixa (Mobile < 768px) -->
+  <ob-mobile-bottom-nav
+    [(activeTab)]="activeMobileTab"
+    (newTransaction)="openNewTransaction('EXPENSE')"
+  />
+
+  <!-- Modal 1: Novo / Editar Lançamento -->
+  @if (isModalOpen()) {
+    <app-transaction-form
+      [initialDate]="modalDate()"
+      [initialType]="modalType()"
+      [initialEntryMode]="modalEntryMode()"
+      [transaction]="editingTransaction()"
+      (saved)="onTransactionSaved()"
+      (deleted)="onTransactionDeleted()"
+      (cancelled)="closeModal()"
+    />
   }
 
-  <!-- ========================================== -->
-  <!-- MODAL DE RECORRÊNCIAS (GERENCIAMENTO)      -->
-  <!-- ========================================== -->
+  <!-- Modal 2: Contas Fixas e Recorrências (Desktop) -->
   @if (isRecurrenceModalOpen()) {
     <app-recurrence-modal
+      [recurrences]="recurrences()"
       (closed)="closeRecurrenceModal()"
       (createNewRecurrence)="onNewRecurrenceFromModal()"
       (changed)="onRecurrenceChanged()"
+    />
+  }
+
+  <!-- Modal 3: Ajustar Meta de Reserva -->
+  @if (isSavingsModalOpen()) {
+    <app-savings-target-modal
+      [initialGoal]="reserveGoal()"
+      [minFutureExclToday]="minFutureExclToday()"
+      [daysWindow]="futureDays().length || horizonDaysCount()"
+      (saved)="onSavingsGoalSaved($event)"
+      (closed)="closeSavingsModal()"
     />
   }
 </div>

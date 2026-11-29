@@ -1,98 +1,108 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
-@utility shadow-brutal-step {
-  box-shadow: 3px 3px 0px #FFFFFF;
-}
-
 @layer base {
   html {
     color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     min-height: 100dvh;
     background-color: var(--color-canvas);
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    line-height: 1rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.45;
     color: var(--color-fg-secondary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-image:
-      radial-gradient(ellipse 80% 60% at 50% -15%, rgb(255 255 255 / 0.08) 0%, transparent 75%),
-      linear-gradient(180deg, #09090E 0%, #050507 60%, #030305 100%);
+    background-image: radial-gradient(
+      ellipse 70% 45% at 50% -10%,
+      rgb(255 255 255 / 0.035) 0%,
+      transparent 70%
+    );
     background-attachment: fixed;
+    overflow-x: hidden;
   }
 
   ::selection {
-    background: var(--color-accent);
-    color: var(--color-on-accent);
+    background: var(--color-positive-dim);
+    color: var(--color-fg);
   }
 
   ::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
+    width: 6px;
+    height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--color-canvas);
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
     background: var(--color-scroll-thumb);
+    border-radius: var(--radius-sm);
   }
   ::-webkit-scrollbar-thumb:hover {
     background: var(--color-scroll-thumb-hover);
   }
 
-  @media (pointer: fine) {
-    *, *::before, *::after {
-      cursor: none !important;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      transition: none !important;
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
 }
 
-/* Custom Inverted Cursor */
-.ob-cursor {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 9999;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #FFFFFF;
-  mix-blend-mode: difference;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate3d(var(--x, -100px), var(--y, -100px), 0) translate(-50%, -50%);
-  transition: width 150ms ease, height 150ms ease, opacity 200ms ease;
+.ob-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.ob-cursor[data-visible="true"] {
-  opacity: 1;
+.od-icon {
+  display: inline-block;
+  inline-size: var(--od-icon-size, 1em);
+  block-size: var(--od-icon-size, 1em);
+  flex: none;
 }
 
-.ob-cursor[data-hover="true"] {
-  width: 30px;
-  height: 30px;
+/* Native <dialog> modal backdrop & visibility */
+dialog.ob-dialog:not([open]) {
+  display: none;
 }
 
-/* Smooth-scrollbar overrides for 90-degree brutality */
+dialog.ob-dialog {
+  margin: auto;
+  padding: 0;
+  color: var(--color-fg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-overlay);
+  overflow: hidden;
+  max-height: calc(100dvh - 32px);
+}
+
+dialog.ob-dialog::backdrop {
+  background: rgb(4 4 6 / 0.72);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* Smooth-scrollbar overrides alinhados aos micro-raios */
 .scrollbar-track {
   background: transparent !important;
 }
 .scrollbar-track-y {
-  width: 4px !important;
+  width: 6px !important;
 }
 .scrollbar-thumb {
-  width: 4px !important;
-  border-radius: 0 !important;
+  width: 6px !important;
+  border-radius: var(--radius-sm) !important;
   background: var(--color-scroll-thumb) !important;
 }
 .scrollbar-thumb:hover {

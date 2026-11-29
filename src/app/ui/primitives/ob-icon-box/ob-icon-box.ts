@@ -8,11 +8,15 @@ import { LucideAngularModule } from 'lucide-angular';
   templateUrl: './ob-icon-box.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'flex size-7 shrink-0 items-center justify-center border transition-colors',
-    '[class.border-accent]': 'isIncome()',
-    '[class.bg-accent]': 'isIncome()',
-    '[class.border-line-faint]': '!isIncome()',
-    '[class.bg-tint-fill]': '!isIncome()',
+    class:
+      'inline-flex size-8 shrink-0 items-center justify-center rounded-md border transition-colors',
+    '[class.border-positive-border]': 'isIncome()',
+    '[class.bg-positive-dim]': 'isIncome()',
+    '[class.text-positive]': 'isIncome()',
+    '[class.border-line-strong]': '!isIncome()',
+    '[class.bg-surface-elevated]': '!isIncome()',
+    '[class.text-fg-secondary]': '!isIncome()',
+    'aria-hidden': 'true',
   },
 })
 export class ObIconBox {
