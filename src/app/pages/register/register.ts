@@ -1,16 +1,28 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../services/auth';
 import { Toast } from '../../services/toast';
 import { ObButton } from '../../ui/primitives/ob-button/ob-button';
-import { ObCheckbox } from '../../ui/primitives/ob-checkbox/ob-checkbox';
-import { ObCard } from '../../ui/components/ob-card/ob-card';
+import { ObPasswordInput } from '../../ui/primitives/ob-password-input/ob-password-input';
+import {
+  OB_PASSWORD_PATTERN,
+  ObPasswordChecklist,
+} from '../../ui/components/ob-password-checklist/ob-password-checklist';
+import { ObAuthShell } from '../../ui/patterns/ob-auth-shell/ob-auth-shell';
+import { extractRetryAfterSeconds, formatWaitDurationHuman } from '../../utils/http-error';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, ObButton, ObCheckbox, ObCard],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ObButton,
+    ObPasswordInput,
+    ObPasswordChecklist,
+    ObAuthShell,
+  ],
   templateUrl: './register.html',
   styleUrl: './register.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,11 +38,7 @@ export class Register {
     email: ['', [Validators.required, Validators.email]],
     password: [
       '',
-      [
-        Validators.required,
-        Validators.minLength(6),
-        Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/),
-      ],
+      [Validators.required, Validators.minLength(6), Validators.pattern(OB_PASSWORD_PATTERN)],
     ],
   });
 
@@ -39,14 +47,8 @@ export class Register {
   errorMessage = signal<string | null>(null);
   successMessage = signal<string | null>(null);
 
-  hasMinLength = computed(() => this.currentPassword().length >= 6);
-  hasUpper = computed(() => /[A-Z]/.test(this.currentPassword()));
-  hasLower = computed(() => /[a-z]/.test(this.currentPassword()));
-  hasNumber = computed(() => /\d/.test(this.currentPassword()));
-
-  onPasswordInput(event: Event): void {
-    const value = (event.target as HTMLInputElement).value || '';
-    this.currentPassword.set(value);
+  onPasswordChange(value: string): void {
+    this.currentPassword.set(value || '');
   }
 
   register(): void {
@@ -72,10 +74,15 @@ export class Register {
       },
       error: (err) => {
         this.isLoading.set(false);
-        const msg =
-          err?.status === 409
-            ? 'Este e-mail já está cadastrado.'
-            : 'Não foi possível criar a conta. Verifique os dados informados.';
+        let msg: string;
+        if (err?.status === 409) {
+          msg = 'Este e-mail já está cadastrado.';
+        } else if (err?.status === 429) {
+          const waitLabel = formatWaitDurationHuman(extractRetryAfterSeconds(err, 60));
+          msg = `Muitas tentativas de cadastro em sequência. Aguarde ${waitLabel} para tentar novamente.`;
+        } else {
+          msg = 'Não foi possível criar a conta. Verifique os dados informados.';
+        }
         this.errorMessage.set(msg);
         this.toast.error(msg, 'Falha no cadastro');
       },
