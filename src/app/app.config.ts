@@ -33,6 +33,13 @@ import {
   Pencil,
   LayoutGrid,
   List,
+  Eye,
+  EyeOff,
+  MailCheck,
+  AlertCircle,
+  Info,
+  Clock,
+  ArrowLeft,
 } from 'lucide-angular';
 
 import { routes } from './app.routes';
@@ -89,6 +96,13 @@ export const appConfig: ApplicationConfig = {
         Pencil,
         LayoutGrid,
         List,
+        Eye,
+        EyeOff,
+        MailCheck,
+        AlertCircle,
+        Info,
+        Clock,
+        ArrowLeft,
       })
     ),
   ],

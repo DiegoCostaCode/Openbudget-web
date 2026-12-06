@@ -1,0 +1,28 @@
+<div
+  class="grid grid-cols-6 gap-1.5 sm:gap-2.5"
+  role="group"
+  [attr.aria-labelledby]="labelledBy() || null"
+  (paste)="onPaste($event)"
+>
+  @for (idx of slotIndexes(); track idx) {
+    <input
+      #otpSlot
+      type="text"
+      inputmode="numeric"
+      pattern="[0-9]*"
+      maxlength="1"
+      [disabled]="disabled()"
+      [value]="digits()[idx]"
+      [attr.autocomplete]="idx === 0 ? 'one-time-code' : null"
+      [attr.aria-label]="'Dígito ' + (idx + 1) + ' de ' + length()"
+      [attr.aria-invalid]="invalid() ? 'true' : null"
+      (focus)="onSlotFocus($event)"
+      (input)="onDigitInput(idx, $event)"
+      (keydown)="onDigitKeydown(idx, $event)"
+      class="h-[50px] sm:h-[54px] w-full min-w-0 rounded-md border border-line-strong bg-surface-sunken p-0 text-center font-mono tabular-nums text-xl sm:text-[22px] font-semibold text-fg transition-colors duration-150 focus:border-line-heavy focus:outline-none disabled:opacity-50"
+      [class.border-line-heavy]="!!digits()[idx] && !invalid()"
+      [class.border-danger]="invalid()"
+      [class.bg-danger-dim]="invalid()"
+    />
+  }
+</div>

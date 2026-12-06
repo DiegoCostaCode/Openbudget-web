@@ -1,0 +1,18 @@
+<div class="min-h-dvh w-full flex flex-col items-center justify-center bg-canvas px-4 py-8">
+  <div class="w-full max-w-[420px]">
+    <!-- Marca -->
+    <div class="mb-6 flex items-center justify-center gap-2.5">
+      <span
+        class="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-accent text-on-accent font-mono text-sm font-bold tracking-tight"
+        aria-hidden="true"
+      >
+        OB
+      </span>
+      <span class="text-lg font-bold tracking-tight text-fg">OpenBudget</span>
+    </div>
+
+    <ob-card class="!p-6">
+      <ng-content />
+    </ob-card>
+  </div>
+</div>
