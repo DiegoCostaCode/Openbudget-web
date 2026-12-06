@@ -354,6 +354,14 @@ disabled:pointer-events-none disabled:opacity-40
 - Input/Select: `w-full rounded-md border border-line-strong bg-surface-sunken px-3 py-2.5 text-base text-fg placeholder:text-fg-subtle focus:border-line-heavy focus:outline-none`.
 - Erro: borda `border-danger` + mensagem explicativa logo abaixo (`mt-1.5 text-xs text-danger`).
 
+### 4.8 `ob-password-input` — campo de senha com botão de olho
+- Implementa `ControlValueAccessor` para integração direta com Reactive Forms (`formControlName`).
+- Input altura `44px` (`h-11`, `pr-12`) acompanhado de botão de alternância (`eye` / `eye-off`) à direita com alvo tocável `44×44px` (`size-11`), `aria-label` dinâmico (`Mostrar senha` / `Ocultar senha`) e `aria-pressed`.
+
+### 4.9 `ob-otp-input` — entrada de código numérico (OTP)
+- Grade de 6 campos individuais (`grid-cols-6 gap-1.5 sm:gap-2.5`, altura `50–54px`) em `JetBrains Mono` (`tabular-nums`, `inputmode="numeric"`, `autocomplete="one-time-code"` no primeiro dígito).
+- Suporta digitação com auto-avanço, `Backspace`, setas direcionais, seleção ao focar e colagem de 6 dígitos de uma só vez; estado inválido usa `border-danger bg-danger-dim`.
+
 ---
 
 ## 5. Componentes (nível 2)
@@ -374,6 +382,7 @@ disabled:pointer-events-none disabled:opacity-40
 8. **`ob-day-card` (mobile):** card compacto tocável com data, resumo, saldo acumulado e variação do dia; toque expande os detalhes inline.
 9. **`ob-modal`:** `<dialog>` nativo com `showModal()`, `rounded-lg border border-line-strong bg-surface shadow-overlay`, foco inicial no primeiro controle útil e retorno de foco ao gatilho no fechamento.
 10. **`ob-toast`:** notificação discreta no canto inferior direito (`positive`, `warning`, `danger` ou `neutral`) com barra de progresso e `role="status"`.
+11. **`ob-password-checklist`:** lista reativa dos 4 requisitos de senha do OpenBudget (mínimo 6 caracteres, 1 maiúscula, 1 minúscula, 1 número) compondo `<ob-checkbox [readonly]="true" size="sm">` e exportando `OB_PASSWORD_PATTERN`.
 
 ---
 
@@ -398,6 +407,7 @@ disabled:pointer-events-none disabled:opacity-40
   - **carregamento progressivo automático (scroll infinito):** listas longas (ex.: `90D` ou `12M`) carregam em lotes contínuos sem botão manual de *"Mostrar mais"*; ao se aproximar do fim da lista (no contêiner rolável do desktop ou na rolagem da página no mobile), exibe o indicador discreto **`Carregando registros...`** (`role="status"`, `aria-live="polite"`) com spinner contido respeitando `prefers-reduced-motion`, anexando o próximo lote preservando a posição de rolagem;
   - expansão inline por dia com **edição**, remoção de lançamento e inclusão rápida naquela data, **preservando a data ativa e a posição de rolagem** após qualquer salvamento, atualização ou recarregamento.
 - **`ob-recurrences-panel`:** gestão de lançamentos fixos/recorrentes (modal no desktop, aba **Fixas** no mobile) permitindo criar, pausar/reativar ou excluir recorrências com recálculo imediato da projeção.
+- **`ob-auth-shell`:** shell centralizado das telas de autenticação e recuperação de senha (`min-h-dvh`, `max-w-[420px]`), agrupando a marca `OB OpenBudget` e o `<ob-card>` principal (reutilizado em `login`, `register`, `forgot-password`, `verify-reset-code` e `reset-password`).
 
 ---
 
@@ -405,10 +415,10 @@ disabled:pointer-events-none disabled:opacity-40
 
 ```
 Tokens (§2–3)
-└─ Primitivos (§4): dot, icon-box, badge, money, date, button, field
+└─ Primitivos (§4): dot, icon-box, badge, money, date, button, field, checkbox, currency-input, password-input, otp-input
    └─ Componentes (§5): segmented-control, card, safe-bar, projection-chart,
-      upcoming-list, category-bars, ledger-row, transaction-item, day-card, modal, toast
-      └─ Padrões (§6): app-header, decision-hero, projection-section,
+      upcoming-list, category-bars, ledger-row, transaction-item, day-card, modal, toast, password-checklist
+      └─ Padrões (§6): app-header, auth-shell, decision-hero, projection-section,
          ledger, day-details, recurrences-panel, mobile-shell
          └─ Layouts (§8): Desktop (≥1024px) · Tablet (768–1023px) · Mobile (<768px)
 ```
@@ -482,11 +492,12 @@ src/
 ├─ tokens.css                    # @theme Obsidian Clarity (§3)
 └─ app/
    ├─ ui/
-   │  ├─ primitives/             # dot, icon-box, badge, money, date, button, field
-   │  ├─ components/             # segmented-control, safe-bar, projection-chart,
-   │  │                          # upcoming-list, category-bars, ledger-row, day-card, toast
-   │  └─ patterns/               # app-header, decision-hero, ledger, day-details, recurrences
-   └─ pages/dashboard/           # compõe o layout responsivo (§8)
+   │  ├─ primitives/             # dot, icon-box, badge, money, date, button, checkbox,
+   │  │                          # currency-input, password-input, otp-input
+   │  ├─ components/             # card, segmented-control, safe-bar, projection-chart,
+   │  │                          # upcoming-list, category-bars, ledger-row, toast, password-checklist
+   │  └─ patterns/               # app-header, auth-shell, decision-hero, ledger, day-details, recurrences
+   └─ pages/                     # home, login, register, forgot-password, verify-reset-code, reset-password
 ```
 
 - Configure `LOCALE_ID = 'pt-BR'`, `DEFAULT_CURRENCY_CODE = 'BRL'` e `registerLocaleData(localePt)` para formatação nativa de moeda e datas.

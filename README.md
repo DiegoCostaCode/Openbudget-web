@@ -1,59 +1,45 @@
-# OpenbudgetApp
+# OpenBudget App
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.7.
+Frontend SPA do **OpenBudget** para controle financeiro pessoal e projeção de fluxo de caixa, construído em **Angular 21 (Standalone + Signals)** com **Tailwind CSS v4** seguindo o Design System **OpenBudget 2.0 · Obsidian Clarity** ([DESIGN.md](./DESIGN.md)).
 
-## Development server
+## Stack
 
-To start a local development server, run:
+- **Angular 21.2** (Standalone Components, `OnPush`, Signals, `@if`/`@for`)
+- **Tailwind CSS v4** (`src/tokens.css` + `src/styles.css`)
+- **Lucide Angular** (`lucide-angular`)
+- **RxJS** + `HttpClient` com autenticação por cookie `HttpOnly` (`withCredentials: true`)
+- **Vitest** para testes unitários
 
-```bash
-ng serve
-```
+## Rotas principais
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+| Rota | Acesso | Descrição |
+|---|---|---|
+| `/` | Protegida (`authGuard`) | Dashboard financeiro (Hero de Decisão, projeção `30D/90D/12M/Mês`, próximas contas, categorias e extrato diário) |
+| `/login` | Pública | Autenticação com botão de olho na senha, link *"Esqueci minha senha"* e tratamento de lockout/rate limit (`429`) |
+| `/register` | Pública | Criação de conta com checklist de requisitos em tempo real e botão de olho |
+| `/forgot-password` | Pública | Etapa 1 da recuperação de senha (e-mail pré-preenchido do login, feedback anti-enumeração, cooldown de 60s e tratamento de `429`/`503`) |
+| `/reset-password/verify` | Pública | Etapa 2 — verificação de código OTP de 6 dígitos e reenvio com cooldown de 60s |
+| `/reset-password/new` | Protegida (`resetTokenGuard`) | Etapa 3 — definição e confirmação de nova senha com `resetToken` mantido apenas em memória |
 
-## Code scaffolding
+## Arquitetura de UI (4 camadas)
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+- `src/tokens.css` & `src/styles.css` — Tokens semânticos **Obsidian Clarity**
+- `src/app/ui/primitives/` — Primitivos (`ob-button`, `ob-badge`, `ob-checkbox`, `ob-currency-input`, `ob-password-input`, `ob-otp-input`, `ob-money`, `ob-date`, `ob-dot`, `ob-icon-box`, `ob-marker`)
+- `src/app/ui/components/` — Moléculas (`ob-card`, `ob-modal`, `ob-toast`, `ob-password-checklist`, `ob-projection-chart`, `ob-safe-bar`, `ob-segmented-control`, `ob-ledger-row`, etc.)
+- `src/app/ui/patterns/` — Organismos (`ob-app-header`, `ob-auth-shell`, `ob-decision-hero`, `ob-ledger`, `ob-day-details`, `ob-recurrences-panel`, `ob-mobile-bottom-nav`, etc.)
+- `src/app/pages/` — Páginas de rota (`home`, `login`, `register`, `forgot-password`, `verify-reset-code`, `reset-password`)
 
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Comandos
 
 ```bash
-ng test
+# Servidor de desenvolvimento (http://localhost:4200)
+npm start
+
+# Testes unitários (Vitest)
+npx ng test --watch=false
+
+# Build de produção
+npm run build
 ```
 
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+> Configure `.env` a partir de `.env.example` (`API_URL`, padrão `http://localhost:8080/`). Os scripts `start`, `build` e `test` sincronizam automaticamente os arquivos de ambiente via `scripts/set-env.mjs`.
