@@ -5,8 +5,10 @@ FROM node:24-bookworm-slim AS build
 WORKDIR /app
 
 # Copia apenas manifestos primeiro para maximizar o cache de dependencias do npm
+# (usamos npm install em vez de npm ci para tolerar optional dependencies nativas ARM64
+#  ausentes em lockfiles gerados no Windows, como @emnapi/core)
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm install --no-audit --no-fund
 
 # Copia o restante do codigo-fonte
 COPY . .
