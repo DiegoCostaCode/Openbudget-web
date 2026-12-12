@@ -1,0 +1,16 @@
+.git
+.gitignore
+.angular
+.vscode
+.idea
+node_modules
+dist
+coverage
+.env
+.env.local
+.env.*.local
+*.log
+README.md
+FIGMA_DESIGN_SYSTEM.md
+prototype.html
+design-tokens.json
