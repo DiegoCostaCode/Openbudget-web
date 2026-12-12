@@ -1,5 +1,6 @@
-# Etapa de build: compila a aplicacao Angular 21 com a API_URL configurada para producao (padrao same-origin /api/)
-FROM node:22-alpine AS build
+# Etapa de build: usamos Debian slim (glibc) por compatibilidade total com binarios nativos ARM64
+# do Angular 21 (@angular/build) e Tailwind CSS v4 (oxide/lightningcss)
+FROM node:22-bookworm-slim AS build
 
 WORKDIR /app
 
