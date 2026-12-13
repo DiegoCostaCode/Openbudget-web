@@ -18,6 +18,7 @@ import {
 import { Toast } from '../../services/toast';
 import { ObButton } from '../../ui/primitives/ob-button/ob-button';
 import { ObOtpInput } from '../../ui/primitives/ob-otp-input/ob-otp-input';
+import { ObStepIndicator } from '../../ui/components/ob-step-indicator/ob-step-indicator';
 import { ObAuthShell } from '../../ui/patterns/ob-auth-shell/ob-auth-shell';
 import {
   extractRetryAfterSeconds,
@@ -29,7 +30,7 @@ import {
 @Component({
   selector: 'app-verify-reset-code',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule, ObButton, ObOtpInput, ObAuthShell],
+  imports: [RouterLink, LucideAngularModule, ObButton, ObOtpInput, ObStepIndicator, ObAuthShell],
   templateUrl: './verify-reset-code.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

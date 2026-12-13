@@ -2,12 +2,20 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { importProvidersFrom } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { HttpErrorResponse, HttpHeaders, provideHttpClient } from '@angular/common/http';
-import { LucideAngularModule, Eye, EyeOff, AlertTriangle } from 'lucide-angular';
+import {
+  LucideAngularModule,
+  Eye,
+  EyeOff,
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+} from 'lucide-angular';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { Login } from './login';
 import { Auth } from '../../services/auth';
+import { AuthSessionState } from '../../services/auth-session-state';
 import { PasswordResetState } from '../../services/password-reset-state';
 
 describe('Login', () => {
@@ -16,6 +24,7 @@ describe('Login', () => {
   let authSpy: { login: ReturnType<typeof vi.fn> };
   let router: Router;
   let resetState: PasswordResetState;
+  let sessionState: AuthSessionState;
 
   beforeEach(async () => {
     authSpy = { login: vi.fn(() => of({})) };
@@ -26,12 +35,15 @@ describe('Login', () => {
         provideRouter([]),
         provideHttpClient(),
         { provide: Auth, useValue: authSpy },
-        importProvidersFrom(LucideAngularModule.pick({ Eye, EyeOff, AlertTriangle })),
+        importProvidersFrom(
+          LucideAngularModule.pick({ Eye, EyeOff, AlertTriangle, Check, CheckCircle2 })
+        ),
       ],
     }).compileComponents();
 
     router = TestBed.inject(Router);
     resetState = TestBed.inject(PasswordResetState);
+    sessionState = TestBed.inject(AuthSessionState);
     fixture = TestBed.createComponent(Login);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -53,6 +65,41 @@ describe('Login', () => {
     expect(input.type).toBe('text');
     expect(toggleBtn.getAttribute('aria-label')).toBe('Ocultar senha');
     expect(toggleBtn.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('submits rememberMe: false by default and rememberMe: true when Lembrar de mim is checked', () => {
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    component.form.patchValue({ email: 'diego@openbudget.com', password: 'StrongPassword1' });
+    expect(component.form.value.rememberMe).toBe(false);
+
+    component.login();
+    expect(authSpy.login).toHaveBeenCalledWith('diego@openbudget.com', 'StrongPassword1', false);
+    expect(navSpy).toHaveBeenCalledWith(['/']);
+
+    const checkbox = (fixture.nativeElement as HTMLElement).querySelector(
+      '#login-remember'
+    ) as HTMLInputElement;
+    expect(checkbox).toBeTruthy();
+    checkbox.click();
+    fixture.detectChanges();
+
+    component.login();
+    expect(authSpy.login).toHaveBeenCalledWith('diego@openbudget.com', 'StrongPassword1', true);
+  });
+
+  it('displays green confirmation banner and prefills email after post-signup verification', () => {
+    sessionState.markSignupVerifiedAndPrepareLogin('novo@openbudget.com');
+
+    const freshFixture = TestBed.createComponent(Login);
+    freshFixture.detectChanges();
+
+    const freshComponent = freshFixture.componentInstance;
+    expect(freshComponent.showVerifiedBanner()).toBe(true);
+    expect(freshComponent.form.get('email')?.value).toBe('novo@openbudget.com');
+    expect((freshFixture.nativeElement as HTMLElement).textContent ?? '').toContain(
+      'E-mail confirmado! Faça login para continuar.'
+    );
   });
 
   it('transfers typed email to PasswordResetState when clicking Esqueci minha senha', () => {
@@ -82,7 +129,7 @@ describe('Login', () => {
       )
     );
 
-    component.form.setValue({ email: 'diego@openbudget.com', password: 'WrongPassword1' });
+    component.form.patchValue({ email: 'diego@openbudget.com', password: 'WrongPassword1' });
     component.login();
     fixture.detectChanges();
 
@@ -110,7 +157,7 @@ describe('Login', () => {
       )
     );
 
-    component.form.setValue({ email: 'diego@openbudget.com', password: 'WrongPassword1' });
+    component.form.patchValue({ email: 'diego@openbudget.com', password: 'WrongPassword1' });
     component.login();
     fixture.detectChanges();
 

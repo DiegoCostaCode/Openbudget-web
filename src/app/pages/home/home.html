@@ -212,4 +212,9 @@
       (closed)="closePeriodModal()"
     />
   }
+
+  <!-- Modal 5: Popup Bloqueante de Informações Obrigatórias (Handoff 2.3) -->
+  @if (isRequiredInfoBlocking()) {
+    <app-required-info-modal (verified)="onRequiredInfoVerified()" />
+  }
 </div>

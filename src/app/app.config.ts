@@ -40,6 +40,8 @@ import {
   Info,
   Clock,
   ArrowLeft,
+  Lock,
+  CheckCircle2,
 } from 'lucide-angular';
 
 import { routes } from './app.routes';
@@ -103,6 +105,8 @@ export const appConfig: ApplicationConfig = {
         Info,
         Clock,
         ArrowLeft,
+        Lock,
+        CheckCircle2,
       })
     ),
   ],

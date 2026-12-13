@@ -1,0 +1,106 @@
+<ob-auth-shell>
+  <div class="flex flex-col gap-5">
+    <div>
+      <h1 class="text-lg font-bold text-fg">Confirme seu e-mail para ativar sua conta</h1>
+      <p class="mt-1 text-xs leading-relaxed text-fg-muted">
+        Enviamos um código de 6 dígitos para
+        <strong class="font-semibold text-fg break-all">{{ email() }}</strong>.
+      </p>
+    </div>
+
+    <form (submit)="onSubmit($event)" class="flex flex-col gap-4" novalidate>
+      <div>
+        <span id="signup-otp-label" class="mb-2 block text-xs font-semibold text-fg-secondary">
+          Código de 6 dígitos
+        </span>
+
+        <ob-otp-input
+          [value]="code()"
+          (valueChange)="onCodeChange($event)"
+          [invalid]="hasInvalidCode()"
+          [disabled]="isVerifying() || isVerifyRateLimited()"
+          labelledBy="signup-otp-label"
+          (enterSubmit)="verify()"
+        />
+
+        @if (errorMessage()) {
+          <p class="mt-2 text-xs leading-relaxed text-danger" role="alert">
+            {{ errorMessage() }}
+          </p>
+        }
+      </div>
+
+      <!-- Rate limit na verificação (429) -->
+      @if (isVerifyRateLimited()) {
+        <div
+          class="rounded-md border border-warning-border bg-warning-dim p-3 text-xs text-warning"
+          role="alert"
+          aria-live="polite"
+        >
+          <div class="flex items-start gap-2.5">
+            <lucide-icon
+              name="clock"
+              class="mt-0.5 size-4 shrink-0"
+              [strokeWidth]="2"
+              aria-hidden="true"
+            />
+            <p class="text-fg-secondary leading-relaxed">
+              Muitas tentativas de verificação. Aguarde
+              <span class="ob-num font-semibold text-fg">{{ formattedVerifyRateLimit() }}</span>
+              para tentar novamente.
+            </p>
+          </div>
+        </div>
+      }
+
+      <p class="text-xs text-fg-subtle">
+        Válido por 15 minutos · Não encontrou? Verifique o spam.
+      </p>
+
+      <!-- Cooldown / Reenvio de 60s -->
+      <div
+        class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface-sunken px-3 py-2.5 text-xs"
+        aria-live="polite"
+      >
+        <span class="text-fg-muted">Não recebeu o código?</span>
+        @if (isResendLocked()) {
+          <span class="ob-num font-semibold text-fg-secondary">
+            Reenviar em {{ formattedResendCooldown() }}
+          </span>
+        } @else {
+          <button
+            type="button"
+            (click)="resendCode()"
+            [disabled]="isResending()"
+            class="rounded-sm font-semibold text-fg transition-colors duration-150 hover:text-accent-hover underline underline-offset-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg cursor-pointer disabled:pointer-events-none disabled:opacity-40"
+          >
+            {{ isResending() ? 'Reenviando...' : 'Reenviar código' }}
+          </button>
+        }
+      </div>
+
+      <div class="pt-1 flex flex-col gap-2.5">
+        <button
+          obButton
+          variant="primary"
+          size="lg"
+          [block]="true"
+          type="submit"
+          [disabled]="isVerifying() || isVerifyRateLimited()"
+        >
+          @if (isVerifying()) {
+            Confirmando...
+          } @else if (isVerifyRateLimited()) {
+            Aguarde {{ formattedVerifyRateLimit() }}
+          } @else {
+            Confirmar e-mail
+          }
+        </button>
+
+        <a routerLink="/login" obButton variant="ghost" size="lg" [block]="true">
+          Voltar para o login
+        </a>
+      </div>
+    </form>
+  </div>
+</ob-auth-shell>

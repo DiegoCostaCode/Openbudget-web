@@ -2,6 +2,10 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../services/auth';
+import {
+  AuthSessionState,
+  DEFAULT_EMAIL_VERIFICATION_COOLDOWN_SECONDS,
+} from '../../services/auth-session-state';
 import { Toast } from '../../services/toast';
 import { ObButton } from '../../ui/primitives/ob-button/ob-button';
 import { ObPasswordInput } from '../../ui/primitives/ob-password-input/ob-password-input';
@@ -30,6 +34,7 @@ import { extractRetryAfterSeconds, formatWaitDurationHuman } from '../../utils/h
 export class Register {
   private fb = inject(FormBuilder);
   private auth = inject(Auth);
+  private sessionState = inject(AuthSessionState);
   private router = inject(Router);
   private toast = inject(Toast);
 
@@ -45,7 +50,6 @@ export class Register {
   currentPassword = signal<string>('');
   isLoading = signal(false);
   errorMessage = signal<string | null>(null);
-  successMessage = signal<string | null>(null);
 
   onPasswordChange(value: string): void {
     this.currentPassword.set(value || '');
@@ -58,19 +62,23 @@ export class Register {
     }
 
     this.errorMessage.set(null);
-    this.successMessage.set(null);
     this.isLoading.set(true);
 
     const { name, email, password } = this.form.value;
 
     this.auth.register({ name, email, password }).subscribe({
-      next: () => {
+      next: (created) => {
         this.isLoading.set(false);
-        this.successMessage.set('Conta criada com sucesso. Redirecionando para o login...');
-        this.toast.success('Conta criada com sucesso. Faça login para continuar.', 'Conta criada');
-        setTimeout(() => {
-          this.router.navigate(['/login']);
-        }, 1200);
+        const registeredEmail = created?.email || email;
+        this.sessionState.startPostSignupVerification(
+          registeredEmail,
+          DEFAULT_EMAIL_VERIFICATION_COOLDOWN_SECONDS
+        );
+        this.toast.success(
+          `Enviamos um código de 6 dígitos para ${registeredEmail}.`,
+          'Conta criada'
+        );
+        this.router.navigate(['/verify-email']);
       },
       error: (err) => {
         this.isLoading.set(false);
@@ -80,11 +88,17 @@ export class Register {
         } else if (err?.status === 429) {
           const waitLabel = formatWaitDurationHuman(extractRetryAfterSeconds(err, 60));
           msg = `Muitas tentativas de cadastro em sequência. Aguarde ${waitLabel} para tentar novamente.`;
+        } else if (err?.status === 503) {
+          msg =
+            'Nosso serviço de envio de e-mails está temporariamente indisponível. Sua conta não foi criada — tente novamente em instantes.';
         } else {
           msg = 'Não foi possível criar a conta. Verifique os dados informados.';
         }
         this.errorMessage.set(msg);
-        this.toast.error(msg, 'Falha no cadastro');
+        this.toast.error(
+          msg,
+          err?.status === 503 ? 'Serviço indisponível' : 'Falha no cadastro'
+        );
       },
     });
   }
