@@ -15,6 +15,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { Transactions } from '../../services/transactions';
 import { Recurrences } from '../../services/recurrences';
 import { TelemetryService } from '../../services/telemetry';
+import { AuthSessionState } from '../../services/auth-session-state';
 import {
   CustomPeriodState,
   HorizonKey,
@@ -56,6 +57,7 @@ import { TransactionForm } from '../../components/transaction-form/transaction-f
 import { RecurrenceModal } from '../../components/recurrence-modal/recurrence-modal';
 import { SavingsTargetModal } from '../../components/savings-target-modal/savings-target-modal';
 import { CustomPeriodModal } from '../../components/custom-period-modal/custom-period-modal';
+import { RequiredInfoModal } from '../../components/required-info-modal/required-info-modal';
 import {
   addDaysIso,
   diffDaysIso,
@@ -107,6 +109,7 @@ export interface ResolvedPeriodBounds {
     RecurrenceModal,
     SavingsTargetModal,
     CustomPeriodModal,
+    RequiredInfoModal,
   ],
   templateUrl: './home.html',
   styleUrl: './home.css',
@@ -117,6 +120,7 @@ export class Home implements OnInit, OnDestroy {
   private recurrencesService = inject(Recurrences);
   protected telemetryService = inject(TelemetryService);
   protected preferences = inject(PreferencesService);
+  protected sessionState = inject(AuthSessionState);
   private toast = inject(Toast);
 
   @ViewChild(ObLedger)
@@ -155,18 +159,26 @@ export class Home implements OnInit, OnDestroy {
   // Modal de Período Personalizado
   isPeriodModalOpen = signal(false);
 
+  // Popup bloqueante de verificação obrigatória (Handoff 2.3)
+  protected isRequiredInfoBlocking = computed(() => this.sessionState.hasPendingRequirements());
+
   protected readonly todayStr = getTodayIso();
   private projectionSub?: Subscription;
   private readonly projectionCache = new Map<string, ProjectionSnapshotDTO>();
   private pendingRevealDate: { date: string; flash: boolean; focus: boolean; block: ScrollLogicalPosition } | null = null;
 
   constructor() {
-    // Carrega projeção SOMENTE quando horizonte (ou customPeriod em modo CUSTOM) mudar
+    // Carrega projeção SOMENTE quando horizonte (ou customPeriod em modo CUSTOM) mudar e não houver pendência obrigatória
     effect(() => {
+      const blocked = this.isRequiredInfoBlocking();
       const period = this.activePeriod();
       const cp = period === 'CUSTOM' ? this.customPeriod() : untracked(() => this.customPeriod());
       untracked(() => {
         this.preferences.setHorizon(period as HorizonKey);
+        if (blocked) {
+          this.isLoading.set(false);
+          return;
+        }
         this.loadData(period, cp);
       });
     });
@@ -194,6 +206,12 @@ export class Home implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    if (!this.isRequiredInfoBlocking()) {
+      this.loadRecurrences();
+    }
+  }
+
+  protected onRequiredInfoVerified(): void {
     this.loadRecurrences();
   }
 

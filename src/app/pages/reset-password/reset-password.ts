@@ -19,6 +19,7 @@ import {
   OB_PASSWORD_PATTERN,
   ObPasswordChecklist,
 } from '../../ui/components/ob-password-checklist/ob-password-checklist';
+import { ObStepIndicator } from '../../ui/components/ob-step-indicator/ob-step-indicator';
 import { ObAuthShell } from '../../ui/patterns/ob-auth-shell/ob-auth-shell';
 import {
   extractRetryAfterSeconds,
@@ -40,6 +41,7 @@ const REDIRECT_SECONDS = 3;
     ObButton,
     ObPasswordInput,
     ObPasswordChecklist,
+    ObStepIndicator,
     ObAuthShell,
   ],
   templateUrl: './reset-password.html',

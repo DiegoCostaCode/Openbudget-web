@@ -45,6 +45,10 @@
       />
       @if (form.get('email')?.invalid && form.get('email')?.touched) {
         <p class="mt-1.5 text-xs text-danger" role="alert">Informe um e-mail válido.</p>
+      } @else {
+        <p class="mt-1.5 text-xs text-fg-subtle">
+          Enviaremos um código de 6 dígitos para este endereço para ativar sua conta.
+        </p>
       }
     </div>
 
@@ -70,15 +74,6 @@
         </p>
       }
     </div>
-
-    @if (successMessage()) {
-      <div
-        class="rounded-md border border-positive-border bg-positive-dim px-3 py-2.5 text-xs text-positive"
-        role="status"
-      >
-        {{ successMessage() }}
-      </div>
-    }
 
     @if (errorMessage()) {
       <div

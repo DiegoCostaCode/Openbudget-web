@@ -26,6 +26,7 @@ import { LucideAngularModule } from 'lucide-angular';
 })
 export class ObPasswordInput implements ControlValueAccessor {
   inputId = input.required<string>();
+  name = input<string | null>(null);
   placeholder = input<string>('••••••••');
   autocomplete = input<string>('current-password');
   invalid = input(false, { transform: booleanAttribute });

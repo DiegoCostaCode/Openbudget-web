@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  OnInit,
   computed,
   inject,
   signal,
@@ -10,6 +11,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { Auth } from '../../services/auth';
+import { AuthSessionState } from '../../services/auth-session-state';
 import { PasswordResetState } from '../../services/password-reset-state';
 import { Toast } from '../../services/toast';
 import { ObButton } from '../../ui/primitives/ob-button/ob-button';
@@ -25,14 +27,22 @@ import {
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, LucideAngularModule, ObButton, ObPasswordInput, ObAuthShell],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    LucideAngularModule,
+    ObButton,
+    ObPasswordInput,
+    ObAuthShell,
+  ],
   templateUrl: './login.html',
   styleUrl: './login.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Login {
+export class Login implements OnInit {
   private fb = inject(FormBuilder);
   private auth = inject(Auth);
+  private sessionState = inject(AuthSessionState);
   private router = inject(Router);
   private toast = inject(Toast);
   private passwordResetState = inject(PasswordResetState);
@@ -41,8 +51,10 @@ export class Login {
   form: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]],
+    rememberMe: [false],
   });
 
+  showVerifiedBanner = signal(false);
   errorMessage = signal<string | null>(null);
   isLoading = signal(false);
 
@@ -56,6 +68,16 @@ export class Login {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.clearRetryTimer());
+  }
+
+  ngOnInit(): void {
+    const { showBanner, email } = this.sessionState.consumeVerifiedLoginBanner();
+    if (showBanner) {
+      this.showVerifiedBanner.set(true);
+      if (email) {
+        this.form.patchValue({ email });
+      }
+    }
   }
 
   goToForgotPassword(): void {
@@ -78,10 +100,15 @@ export class Login {
     this.clearRateLimit();
     this.isLoading.set(true);
 
-    this.auth.login(this.form.value.email, this.form.value.password).subscribe({
+    const email = String(this.form.value.email ?? '');
+    const password = String(this.form.value.password ?? '');
+    const rememberMe = Boolean(this.form.value.rememberMe);
+
+    this.auth.login(email, password, rememberMe).subscribe({
       next: () => {
         this.isLoading.set(false);
         this.clearRateLimit();
+        this.showVerifiedBanner.set(false);
         this.toast.success('Bem-vindo de volta ao OpenBudget.', 'Sessão iniciada');
         this.router.navigate(['/']);
       },

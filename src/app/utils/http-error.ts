@@ -118,3 +118,17 @@ export function isPasswordSecurityRequirementsError(err: unknown): boolean {
   const message = getBackendErrorMessage(err);
   return /password does not meet security requirements/i.test(message);
 }
+
+export function isInvalidOrExpiredVerificationCodeError(err: unknown): boolean {
+  const message = getBackendErrorMessage(err);
+  return /invalid or expired verification code/i.test(message);
+}
+
+export function isEmailVerificationRequiredError(err: unknown): boolean {
+  const status = (err as { status?: number } | null | undefined)?.status;
+  if (status !== 403) {
+    return false;
+  }
+  const message = getBackendErrorMessage(err);
+  return /email verification is required/i.test(message);
+}

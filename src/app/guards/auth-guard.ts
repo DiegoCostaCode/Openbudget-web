@@ -1,20 +1,45 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router} from '@angular/router';
-import {Auth} from '../services/auth';
-import { map } from 'rxjs/operators';
+import { CanActivateFn, Router } from '@angular/router';
+import { catchError, map, of, switchMap } from 'rxjs';
+import { Auth } from '../services/auth';
+import { AuthSessionState } from '../services/auth-session-state';
 
-export const authGuard: CanActivateFn = (route, state) => {
+export const authGuard: CanActivateFn = () => {
+  const auth = inject(Auth);
+  const router = inject(Router);
+  const sessionState = inject(AuthSessionState);
 
-  const auth = inject(Auth)
-  const router = inject(Router)
-
-  return auth.isAuthenticated().pipe(
-    map(isAuth => {
-      if (isAuth) {
-        return true;
+  return auth.getProfile().pipe(
+    switchMap((profile) => {
+      if (!profile) {
+        sessionState.clearSession();
+        router.navigate(['/login']);
+        return of(false);
       }
-      router.navigate(['login']);
-      return false;
+
+      sessionState.setUser(profile);
+
+      return auth.getRequiredInfo().pipe(
+        map((info) => {
+          sessionState.setRequiredInfo(info);
+          return true;
+        }),
+        catchError((err) => {
+          if (err?.status === 401) {
+            sessionState.clearSession();
+            router.navigate(['/login']);
+            return of(false);
+          }
+
+          const verified = profile.emailVerified !== false;
+          sessionState.setRequiredInfo({
+            completed: verified,
+            emailVerified: verified,
+            pendingRequirements: verified ? [] : ['EMAIL_VERIFICATION'],
+          });
+          return of(true);
+        })
+      );
     })
   );
 };

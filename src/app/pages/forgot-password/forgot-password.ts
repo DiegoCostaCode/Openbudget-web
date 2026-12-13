@@ -17,6 +17,7 @@ import {
 } from '../../services/password-reset-state';
 import { Toast } from '../../services/toast';
 import { ObButton } from '../../ui/primitives/ob-button/ob-button';
+import { ObStepIndicator } from '../../ui/components/ob-step-indicator/ob-step-indicator';
 import { ObAuthShell } from '../../ui/patterns/ob-auth-shell/ob-auth-shell';
 import {
   extractRetryAfterSeconds,
@@ -29,7 +30,7 @@ type ForgotPasswordView = 'form' | 'sent-success' | 'sent-error';
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, LucideAngularModule, ObButton, ObAuthShell],
+  imports: [ReactiveFormsModule, RouterLink, LucideAngularModule, ObButton, ObStepIndicator, ObAuthShell],
   templateUrl: './forgot-password.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
